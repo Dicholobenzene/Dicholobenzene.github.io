@@ -314,6 +314,8 @@ dialog::backdrop{background:rgba(6,10,15,.72)}
 .cgbar .cgck{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--dim);cursor:pointer}
 .cgbar .cgck input{width:auto}
 .cgbar .cgempty{font-size:12px;color:#4b6176;flex:1}
+#phaseBtns{display:flex;gap:8px;flex-wrap:wrap}
+#phaseBtns button[disabled]{opacity:.35;cursor:not-allowed}
 /* 时间线和浏览页里的 CG 图 */
 .cgs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px}
 .cgs .cgimg{position:relative;border-radius:10px;overflow:hidden;border:1px solid var(--line);
@@ -706,6 +708,11 @@ body.embed main{padding:10px;gap:10px}
             <span class="cglab">素材库</span>
             <button id="btnLibCg" title="打开素材库：CG 和音频都可以先传进去，写的时候点一下就挂上">打开素材库</button>
             <span class="cgempty" id="libHint"></span>
+          </div>
+          <div class="cgbar" id="phaseBar">
+            <span class="cglab">banner</span>
+            <span id="phaseBtns"></span>
+            <span class="cgempty" id="phaseHint"></span>
           </div>
         </div>
       </div>
@@ -1258,7 +1265,7 @@ function startChapterSilent(name){
                    startedAt: Date.now()/1000, closedAt: 0, entries: [], voteSeq: 0});
 }
 
-function renderAll(){ renderTabs(); renderSpeakers(); renderComposeHead(); renderCharStyle(); renderEntryStyle(); renderTimeline(); renderCgBar(); renderAudBar(); syncSegSelect(); }
+function renderAll(){ renderTabs(); renderSpeakers(); renderComposeHead(); renderCharStyle(); renderEntryStyle(); renderTimeline(); renderCgBar(); renderAudBar(); renderPhaseBar(); syncSegSelect(); }
 
 /* 时间线重画之后，把编辑窗口里「第几拍」下拉和当前编辑目标对齐 */
 function syncSegSelect(){
@@ -3468,6 +3475,47 @@ async function addBannerPie(it){
   await persist();
   renderTimeline();
   status('已经记下第 ' + e.no + ' 拍（banner：' + it.src + '）');
+}
+
+/* ---------------- banner 状态机（审判流程） ---------------- */
+/* 状态存在页签对象上 t.bannerPhase ∈ idle / trial / itg；banner 图放 data/anka_web/bnr */
+const PHASES = [
+  {label:'审判开始', bnr:'trial_begin.jpg',         from:['idle'],        to:'trial'},
+  {label:'审问开始', bnr:'interrogation_begin.jpg', from:['trial'],        to:'itg'},
+  {label:'审问结束', bnr:'',                        from:['itg'],          to:'trial'},
+  {label:'审判结束', bnr:'trial_end.jpg',           from:['trial','itg'], to:'idle'},
+];
+const PHASE_NAME = {idle:'未开庭', trial:'trail（审判中）', itg:'interrogation（审问中）'};
+function phaseOf(){ const t = curTab(); return (t && t.bannerPhase) || 'idle'; }
+function renderPhaseBar(){
+  const box = $('phaseBtns'); if (!box) return;
+  const ph = phaseOf();
+  box.innerHTML = '';
+  PHASES.forEach(function(p){
+    const b = document.createElement('button');
+    b.textContent = p.label;
+    b.disabled = p.from.indexOf(ph) < 0;
+    b.title = p.bnr ? p.label + '（记一拍 banner）' : p.label + '（只切状态，不记拍）';
+    b.onclick = function(){ phaseClick(p); };
+    box.appendChild(b);
+  });
+  const hint = $('phaseHint');
+  if (hint) hint.textContent = '当前：' + (PHASE_NAME[ph] || ph);
+}
+async function phaseClick(p){
+  if (p.from.indexOf(phaseOf()) < 0) return;
+  if (p.bnr){
+    const ch = appendTarget();          /* 插 banner 必须落在当前开着的章 */
+    if (!ch) return;
+    ch.entries = ch.entries || [];
+    ch.entries.push({t:'banner', no: ch.entries.length + 1, ch: ch.id,
+                     bnr: bnrItem(p.bnr, ''), at: Date.now() / 1000});
+  }
+  const t = curTab();
+  t.bannerPhase = p.to;
+  if (!(await persist())){ renderPhaseBar(); return; }   /* persist 会整体换掉 STATE */
+  renderTimeline(); renderPhaseBar();
+  status(p.label + ' → 当前：' + (PHASE_NAME[p.to] || p.to));
 }
 
 /* 时间线上点 banner 看大图 */
