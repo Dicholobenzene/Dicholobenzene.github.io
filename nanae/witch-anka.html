@@ -1179,6 +1179,7 @@ async function boot(){
     document.body.classList.add('browse');
     $('btnMode').style.display = 'none';
     $('btnLite').style.display = 'none';   /* 读者页不留写作入口 */
+    $('btnReadLink').style.display = 'none';
     initViewerState();
     setViewMode(true);          // 读者页一进来就是逐拍浏览（不靠上次的本机记录）
     closeCmt();                 // 评论浮窗不该一进来就挂在屏幕上
