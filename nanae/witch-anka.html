@@ -446,12 +446,17 @@ body.browse .entry.banner .bnbox img{border:0;border-radius:0;width:100%;max-wid
 /* 读者端：错误对话弹窗 */
 #dwBody .wcard{margin-bottom:10px}
 #dwBody .whint{color:var(--dim);font-size:12px;text-align:center;padding:14px}
-/* 论破成功全屏拍 */
+/* 论破成功全屏拍：图从左飞入（先快后慢 ~1.5s），落定后 caption/继续 再淡入 */
 .duelbig{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;
          flex-direction:column;background:rgba(4,7,10,.96)}
 .duelbig.on{display:flex}
 .duelbig .dbinner{display:flex;flex-direction:column;align-items:center;max-width:94vw}
-.duelbig img{max-width:92vw;max-height:76vh;border-radius:10px;box-shadow:0 24px 70px rgba(0,0,0,.7)}
+.duelbig img{max-width:92vw;max-height:76vh;border-radius:10px;box-shadow:0 24px 70px rgba(0,0,0,.7);opacity:0}
+.duelbig img.flyin{opacity:1;animation:dbfly 1.5s cubic-bezier(.12,.72,.22,1) both}
+@keyframes dbfly{from{transform:translateX(-115vw)}to{transform:translateX(0)}}
+.duelbig .late{opacity:0;transform:translateY(10px);transition:opacity .5s ease,transform .5s ease}
+.duelbig .late.show{opacity:1;transform:none}
+@media (prefers-reduced-motion: reduce){.duelbig img.flyin{animation-duration:.01s}}
 .duelbig .nocfg{color:var(--dim);font-size:14px;padding:30px}
 .duelbig .vcap{color:var(--amber);font-size:15px;letter-spacing:3px;margin-top:12px;text-align:center}
 .duelbig button{margin-top:14px;padding:8px 34px;border:1px solid rgba(232,178,92,.6);border-radius:9px;
@@ -4002,36 +4007,62 @@ async function openWrongDialog(opt){
   }
   $('dlgWrong').showModal();
 }
-/* 选对：全屏论破图，点「继续」才恢复推进（q3） */
+/* 选对：论破图从屏幕左边飞入（先快后慢 ~1.5s），停稳后「继续」才淡入（q3） */
+let duelFly = 0;   /* 飞入期间：点遮罩不算「继续」，防误触跳过 */
+let duelFlyTimer = 0;
 function duelSuccess(){
+  clearTimeout(duelFlyTimer);
   const sec = DUEL_CTX && DUEL_CTX.sec;
   const marker = sec && sec.marker;
   const img = marker && marker.duel && marker.duel.img;
   const inner = $('duelBig').querySelector('.dbinner');
   inner.innerHTML = '';
+  const cap = document.createElement('div');
+  cap.className = 'vcap late';
+  cap.textContent = '—— 论破 —';
+  const btn = document.createElement('button');
+  btn.className = 'late';
+  btn.textContent = '继续 ▶';
+  btn.onclick = function(ev){ ev.stopPropagation(); if (!duelFly) duelDoneContinue(); };
+  const showLate = function(){ duelFly = 0; cap.classList.add('show'); btn.classList.add('show'); };
   if (img){
     const im = document.createElement('img');
-    im.src = duelUrl(img);
     im.alt = '论破成功';
     inner.appendChild(im);
+    inner.appendChild(cap);
+    inner.appendChild(btn);
+    duelFly = 1;
+    const start = function(){
+      im.classList.add('flyin');
+      let done = false;
+      const fin = function(){ if (!done){ done = true; showLate(); } };
+      im.addEventListener('animationend', fin);
+      duelFlyTimer = setTimeout(fin, 2000);   /* 后台标签页里动画事件可能被冻结，兜底 */
+    };
+    im.onload = function(){ im.onload = im.onerror = null; start(); };
+    im.onerror = function(){ im.onload = im.onerror = null; im.remove();
+      const d0 = document.createElement('div');
+      d0.className = 'nocfg';
+      d0.textContent = '✦ 论 破 ✦（论破图没加载出来）';
+      inner.insertBefore(d0, cap);
+      showLate();
+    };
+    im.src = duelUrl(img);
+    if (im.complete && im.naturalWidth){ im.onload(); }   /* 论破失败灰显时多半已下载过 */
   } else {
     const d0 = document.createElement('div');
     d0.className = 'nocfg';
     d0.textContent = '✦ 论 破 ✦（这一小节作者没配论破图）';
     inner.appendChild(d0);
+    inner.appendChild(cap);
+    inner.appendChild(btn);
+    showLate();
   }
-  const cap = document.createElement('div');
-  cap.className = 'vcap';
-  cap.textContent = '—— 论破 —';
-  inner.appendChild(cap);
-  const btn = document.createElement('button');
-  btn.textContent = '继续 ▶';
-  btn.onclick = function(ev){ ev.stopPropagation(); duelDoneContinue(); };
-  inner.appendChild(btn);
   $('duelBig').classList.add('on');
 }
 function duelDoneContinue(){
   const ctx = DUEL_CTX;
+  duelFly = 0;
   $('duelBig').classList.remove('on');
   if (!ctx) return;
   duelMarkPut(duelSecKey(ctx.ch, ctx.sec), {done: 1});
@@ -4419,7 +4450,7 @@ if ($('doClose')) $('doClose').onclick = function(){ $('dlgOpts').close(); };
 if ($('doClose2')) $('doClose2').onclick = function(){ $('dlgOpts').close(); };
 if ($('dwClose')) $('dwClose').onclick = function(){ $('dlgWrong').close(); };
 if ($('dwOK')) $('dwOK').onclick = function(){ $('dlgWrong').close(); };
-if ($('duelBig')) $('duelBig').onclick = function(){ duelDoneContinue(); };
+if ($('duelBig')) $('duelBig').onclick = function(){ if (!duelFly) duelDoneContinue(); };
 
 /* 输入框下面那一排 banner 缩略图（编辑弹窗也用） */
 function bnrThumbsHtml(list){
