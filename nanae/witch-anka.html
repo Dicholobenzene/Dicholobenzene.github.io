@@ -145,7 +145,9 @@ main.noexpr{grid-template-columns:1fr}
 #chapSel{background:#0d131a;border:1px solid var(--line);border-radius:8px;padding:6px 8px;
          color:var(--txt);font-size:13px;max-width:260px;flex:none}
 #chapSel:focus{outline:none;border-color:var(--amber)}
-#chapSel option.btml{color:#0d131a}
+#chapSel option.btml{color:transparent;background:#0d131a}
+#chapSel option.btml:hover,#chapSel option.btml:focus{background:#0d131a;color:transparent}
+#chapSel option.btml.cur{color:var(--txt)}   /* 选中的置底章：读者才看得见章名 */
 .chip{font-size:11px;padding:2px 8px;border-radius:20px;border:1px solid var(--line);
       color:var(--dim);flex:none;letter-spacing:1px}
 .chip.open{color:var(--green);border-color:#2f5540}
@@ -1524,13 +1526,16 @@ function renderChapBox(){
   const shown = hide ? chs.filter(c => !c.bottom).concat(chs.filter(c => c.bottom)) : chs;
   shown.forEach((c) => {
     const i = chs.indexOf(c);
+    const curSel = !!(cur && c.id === cur.id);
     const o = document.createElement('option');
     o.value = c.id;
-    o.textContent = (i + 1) + '. ' + (c.name || ('第' + (i + 1) + '章')) +
-      (c.closedAt ? '（已收尾）' : '（进行中）') + (c.bottom ? '（置底）' : '') +
-      ' · ' + ((c.entries || []).length) + ' 拍';
-    if (hide && c.bottom) o.className = 'btml';
-    if (cur && c.id === cur.id) o.selected = true;
+    o.textContent = hide
+      ? (i + 1) + '. ' + (c.name || ('第' + (i + 1) + '章'))        // 读者：只显示序号+章名，不挂（已收尾/置底）等提示词和拍数
+      : (i + 1) + '. ' + (c.name || ('第' + (i + 1) + '章')) +
+        (c.closedAt ? '（已收尾）' : '（进行中）') + (c.bottom ? '（置底）' : '') +
+        ' · ' + ((c.entries || []).length) + ' 拍';
+    if (hide && c.bottom) o.className = 'btml' + (curSel ? ' cur' : '');
+    if (curSel) o.selected = true;
     sel.appendChild(o);
   });
   if (!chs.length){
