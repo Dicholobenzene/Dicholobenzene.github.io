@@ -462,10 +462,13 @@ body.browse .entry.banner .bnbox img{border:0;border-radius:0;width:100%;max-wid
 .duelbig{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;
          flex-direction:column;background:rgba(6,10,15,.30)}   /* 和选项窗同款：只留一点点暗场，读者页透得过来；要完全清透改 .0 */
 .duelbig.on{display:flex}
-.duelbig .dbinner{display:flex;flex-direction:column;align-items:center;max-width:94vw}
-.duelbig img{max-width:92vw;max-height:76vh;opacity:0}   /* 人物/背景都是透明 PNG 立绘：别加 box-shadow/border-radius，那会在画布四周透明留白处画出一圈“悬浮边框”（m06044 用户看到的右下角边框就是这个） */
+.duelbig .dbinner{position:fixed;inset:0;display:grid;place-items:center}
+.duelbig img{height:100vh;width:auto;max-width:100vw;object-fit:contain;opacity:0}   /* 论破两图铺满全屏（同画布 2048×1152 叠格对齐）；仍是透明 PNG，别加 box-shadow/border-radius，会在画布透明留白处画出“悬浮边框”（m06044） */
 .duelbig .dbstage{display:grid;place-items:center}
 .duelbig .dbstage img{grid-area:1/1}
+.duelbig .dbctl{position:fixed;left:3vw;bottom:4vh;display:flex;flex-direction:column;align-items:flex-start;gap:12px;z-index:2}   /* caption/继续/重播 收进左下角（m06304） */
+.duelbig .dbctl button{margin-top:0}
+.duelbig .dbctl .vcap{margin-top:0;text-align:left}
 .duelbig img.flyin{opacity:1;animation:dbfly 1.5s cubic-bezier(.12,.72,.22,1) both}
 .duelbig img.flyinbg{opacity:1;animation:dbflybg 1s cubic-bezier(.12,.72,.22,1) both}
 @keyframes dbfly{from{transform:translateX(-115vw)}to{transform:translateX(0)}}
@@ -4107,22 +4110,24 @@ function duelSuccess(){
   const inner = $('duelBig').querySelector('.dbinner');
   inner.innerHTML = '';
   const parts = [];
+  const ctl = document.createElement('div');
+  ctl.className = 'dbctl late';
   const cap = document.createElement('div');
-  cap.className = 'vcap late';
+  cap.className = 'vcap';
   cap.textContent = '—— 论破 —';
   const btn = document.createElement('button');
-  btn.className = 'late';
+  btn.className = '';
   btn.textContent = '继续 ▶';
   btn.onclick = function(ev){ ev.stopPropagation(); if (!duelFly) duelDoneContinue(); };
   const replay = document.createElement('button');      /* 重播：停稳后可反复重放飞入动画（m06044） */
-  replay.className = 'late replay';
+  replay.className = 'replay';
   replay.textContent = '↺ 重播';
-  const showLate = function(){ duelFly = 0; cap.classList.add('show'); btn.classList.add('show'); replay.classList.add('show'); };
+  const showLate = function(){ duelFly = 0; ctl.classList.add('show'); };
   const fly = function(){
     if (!parts.length) return;
     clearTimeout(duelFlyTimer);
     duelFly = 1;
-    cap.classList.remove('show'); btn.classList.remove('show'); replay.classList.remove('show');
+    ctl.classList.remove('show');
     parts.forEach(function(p){ p.el.classList.remove(p.anim); });
     void inner.offsetWidth;                              /* 强制回流，动画才会从头重放 */
     parts.forEach(function(p){ p.el.classList.add(p.anim); });
@@ -4148,9 +4153,10 @@ function duelSuccess(){
       parts.push({el: ci, anim: 'flyin', src: duelUrl(img), isBg: 0});
     }
     inner.appendChild(box);
-    inner.appendChild(cap);
-    inner.appendChild(btn);
-    inner.appendChild(replay);
+    ctl.appendChild(cap);
+    ctl.appendChild(btn);
+    ctl.appendChild(replay);
+    inner.appendChild(ctl);
     duelFly = 1;
     const failAll = function(){
       dead = 1;
@@ -4158,7 +4164,7 @@ function duelSuccess(){
       const d0 = document.createElement('div');
       d0.className = 'nocfg';
       d0.textContent = '✦ 论 破 ✦（论破图没加载出来）';
-      inner.insertBefore(d0, cap);
+      inner.insertBefore(d0, ctl);
       showLate();
     };
     let dead = 0;
@@ -4182,8 +4188,9 @@ function duelSuccess(){
     d0.className = 'nocfg';
     d0.textContent = '✦ 论 破 ✦（这一小节作者没配论破图）';
     inner.appendChild(d0);
-    inner.appendChild(cap);
-    inner.appendChild(btn);
+    ctl.appendChild(cap);
+    ctl.appendChild(btn);
+    inner.appendChild(ctl);
     showLate();
   }
   $('duelBig').classList.add('on');
