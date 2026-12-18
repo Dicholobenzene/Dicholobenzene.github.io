@@ -4768,10 +4768,8 @@ function scrollBottom(){
   if (stage) stage.scrollTop = stage.scrollHeight;
 }
 
-/* 滚动手势：只在用户真的拨了滚轮 / 拖了手指之后，才把滚动当"出下一拍" */
-let wheelAt = 0;
-$('bStage').addEventListener('wheel', function(){ wheelAt = Date.now(); }, {passive:true});
-$('bStage').addEventListener('touchstart', function(){ wheelAt = Date.now(); }, {passive:true});
+/* 顶端自动铺拍的闸门已删除（2026-12-18 用户反馈：上滚到顶会把整章刷出来）。
+   推进下一拍只靠：点空白处（见下面 click）、已在最底还继续下滚（见 onStageWheel）。 */
 
 /* 一拍一拍的闸门：掷骰还在转、或刚铺出来一拍，期间的点击不再出下一拍 */
 let rollBusyAt = 0;
@@ -4784,18 +4782,12 @@ function lastScrollInto(){
   stage.scrollTop = stage.scrollHeight;
 }
 
-/* 滚到顶（= 再往上看）就把更早的几拍铺出来 */
+/* 滚动事件只负责「↓」提示；不再在顶端自动铺拍 */
 $('bStage').addEventListener('scroll', function(){
   const hint = $('bScrollHint');
   if (!viewer.on) return;
   const ch = curChap();
   const total = ch ? (ch.entries || []).length : 0;
-  const byUser = Date.now() - wheelAt < 1500;
-  if (this.scrollTop < 8 && viewer.idx < total && byUser){
-    wheelAt = 0;
-    showNext();
-    return;
-  }
   const nearBottom = this.scrollHeight - this.scrollTop - this.clientHeight < 40;
   if (hint) hint.classList.toggle('on', !nearBottom && viewer.idx < total);
 }, {passive:true});
