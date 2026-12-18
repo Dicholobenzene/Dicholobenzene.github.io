@@ -433,14 +433,20 @@ body.browse .entry.banner .bnbox img{border:0;border-radius:0;width:100%;max-wid
         color:var(--amber);font-size:16px;letter-spacing:5px;font-weight:700}
 .entry.phasepie .pieduel{text-align:center;margin-top:8px}
 .entry.phasepie .pieduel img{max-height:72px;border-radius:6px;border:1px solid var(--line);cursor:zoom-in}
-/* 读者端：选项弹窗 */
-#doBody .dothint{color:var(--dim);font-size:12px;margin-bottom:10px;line-height:1.7}
-/* 读者端：选项窗布局——左边思考立绘，右边选项（没配思考图就整幅都是选项） */
-#doBody .dolayout{display:flex;gap:16px;align-items:flex-start}
-#doBody .doimg{flex:0 0 auto}
-#doBody .doimg img{display:block;max-width:34vw;max-height:56vh;border-radius:12px;box-shadow:0 12px 34px rgba(0,0,0,.55)}
-#doBody .dopts{flex:1;min-width:0}
-@media (max-width:640px){#doBody .dolayout{flex-direction:column}#doBody .doimg img{max-width:56vw}}
+/* 读者端：选项窗——窗口全透明无边框；思考立绘立在窗口外面（贴屏幕底、最高到屏幕四分之三等比放大）；选项靠右；右下角只留一个返回 */
+#dlgOpts{position:fixed;inset:0;width:100vw;height:100vh;max-width:none;max-height:none;margin:0;padding:0;
+         background:transparent;border:0;border-radius:0;box-shadow:none;overflow:hidden}
+#dlgOpts::backdrop{background:rgba(6,10,15,.30)}   /* 只留一点点暗场，窗口本体全透明；要完全清透改 .0 */
+#dlgOpts .dlg-bd{padding:0;max-height:none;height:100%;overflow:visible;background:transparent}
+#doBody{position:relative;height:100%;display:flex;align-items:center;justify-content:flex-end}
+#doBody .doimg{position:absolute;left:14vw;bottom:0;height:75vh;display:flex;align-items:flex-end}
+#doBody .doimg img{display:block;height:75vh;width:auto;max-width:46vw;object-fit:contain}
+#doBody .dopts{position:relative;width:min(430px,40vw);max-height:80vh;overflow:auto;padding:0 3vw 0 0}
+#doBody .doreturn{position:absolute;right:3vw;bottom:4vh;padding:10px 26px;background:rgba(13,19,26,.85);
+         border:1px solid var(--line);border-radius:9px;color:var(--txt);cursor:pointer;font-size:14px;letter-spacing:4px}
+#doBody .doreturn:hover{border-color:rgba(232,178,92,.7);color:var(--amber)}
+@media (max-width:640px){#doBody .doimg{left:2vw}#doBody .doimg img{height:52vh}
+         #doBody .dopts{width:auto;flex:1;padding:0 4vw 16vh 46vw}}
 .dopt{display:block;width:100%;text-align:left;margin-bottom:8px;padding:10px 14px;
       background:rgba(13,19,26,.85);border:1px solid var(--line);border-radius:9px;
       color:var(--txt);cursor:pointer;font-size:14px}
@@ -1061,9 +1067,7 @@ body.embed main{padding:10px;gap:10px}
 </dialog>
 <!-- 读者端：点着重字弹出的选项窗 -->
 <dialog id="dlgOpts">
-  <div class="dlg-hd"><h3 id="doTitle">发起论破</h3><span class="spacer"></span><button class="ghost" id="doClose">✕</button></div>
   <div class="dlg-bd" id="doBody"></div>
-  <div class="dlg-ft"><span class="hint" style="margin-right:auto">选错可以再试；全部选对（任选其一）即可论破。</span><button id="doClose2">关闭</button></div>
 </dialog>
 <!-- 读者端：选错后的错误对话 -->
 <dialog id="dlgWrong">
@@ -3974,16 +3978,11 @@ function openDuelOpts(no, emId){
   if (!opts.length) return;
   const body = $('doBody');
   body.innerHTML = '';
-  const lay = document.createElement('div');
-  lay.className = 'dolayout';
+  /* 改版（用户拍板）：窗口全透明，只有选项按钮；立绘立在窗口外面（贴屏幕底、最高 3/4 屏高，等比）；右下角一个返回；标题和说明文字全去掉，只留选项和选项里的说明 */
   const du = DUEL_CTX.sec && DUEL_CTX.sec.marker && DUEL_CTX.sec.marker.duel;
   const think = du && du.think;
   const col = document.createElement('div');
   col.className = 'dopts';
-  const tip = document.createElement('div');
-  tip.className = 'dothint';
-  tip.textContent = '指着「' + (cfg.text || '') + '」发起论破：';
-  col.appendChild(tip);
   const tried = DUEL_CTX.tried || {};
   opts.forEach(function(o){
     const b = document.createElement('button');
@@ -4008,10 +4007,13 @@ function openDuelOpts(no, emId){
     im.src = 'anka-web/thumb/think/' + encodeURIComponent(think);
     if (im.complete && !im.naturalWidth && im.dataset.fb !== '1'){ im.onerror(); }
     box.appendChild(im);
-    lay.appendChild(box);
+    body.appendChild(box);
   }
-  lay.appendChild(col);
-  body.appendChild(lay);
+  body.appendChild(col);
+  const rb = document.createElement('button');
+  rb.className = 'doreturn'; rb.textContent = '返回';
+  rb.onclick = function(){ $('dlgOpts').close(); };
+  body.appendChild(rb);
   $('dlgOpts').showModal();
 }
 function duelChoose(no, emId, k){
