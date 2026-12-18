@@ -475,7 +475,7 @@ body.browse .entry.banner .bnbox img{border:0;border-radius:0;width:100%;max-wid
 @keyframes dbflybg{from{transform:translateX(115vw)}to{transform:translateX(0)}}
 .duelbig .late{opacity:0;transform:translateY(10px);transition:opacity .5s ease,transform .5s ease}
 .duelbig .late.show{opacity:1;transform:none}
-@media (prefers-reduced-motion: reduce){.duelbig img.flyin,.duelbig img.flyinbg{animation-duration:.01s}}
+/* 论破飞入不跟系统「减少动画」降级：用户 2026-12-18 确认，开着减弱动态效果也照常播完整 1.5s/1s（此处原有 .01s 的 media 规则，已删） */
 .duelbig .nocfg{color:var(--dim);font-size:14px;padding:30px}
 .duelbig .vcap{color:var(--amber);font-size:15px;letter-spacing:3px;margin-top:12px;text-align:center}
 .duelbig button{margin-top:14px;padding:12px 44px;border:1px solid #ffd98c;border-radius:9px;   /* 实心琥珀底+深色字，不再半透明（m06330） */
