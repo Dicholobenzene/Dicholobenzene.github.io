@@ -5446,6 +5446,7 @@ $('chapSel').addEventListener('change', function(){
   if (editing) closeEditor(true);
   renderTabs();
   updateChapButtons();
+  viewer.jump = 1;                   // 下拉切章：读者页回初始状态（见 renderViewer）
   if (viewer.on) renderViewer(); else renderTimeline();
   const c = curChap();
   status('切到：' + (c ? c.name : '') + (c && c.closedAt ? '（已收尾，只读）' : ''));
@@ -5632,11 +5633,13 @@ function renderViewer(){
   const key = chKey(ch);
   const list = (ch && (ch.entries || [])) || [];
   if (viewer.chId !== key){
-    // 换章节：铺到"上次看到哪"；没记录就全铺（保证任何情况都不白屏）
+    /* 打开页面的首次铺章：续读，铺到"上次看到哪"；读者在下拉框主动切章：直接回初始状态
+       （从第一拍重铺，本机进度记录只留给刷新/重开用，2026-12-18 用户要求） */
     viewer.chId = key;
     $('bStage').innerHTML = '';
     const seen = viewer.seen[key];
-    let n = inBrowser() ? (seen == null ? 0 : Math.min(seen, list.length)) : list.length;
+    let n = inBrowser() ? (viewer.jump ? 0 : (seen == null ? 0 : Math.min(seen, list.length))) : list.length;
+    viewer.jump = 0;
     viewer.idx = Math.max(0, Math.min(n, list.length));
     if (viewer.idx > 0){
       duelRefreshCtx();
