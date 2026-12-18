@@ -439,22 +439,22 @@ body.browse .entry.banner .bnbox img{border:0;border-radius:0;width:100%;max-wid
 #dlgOpts::backdrop{background:rgba(6,10,15,.30)}   /* 只留一点点暗场，窗口本体全透明；要完全清透改 .0 */
 #dlgOpts .dlg-bd{padding:0;max-height:none;height:100%;overflow:visible;background:transparent}
 #doBody{position:relative;height:100%;display:flex;align-items:center;justify-content:flex-start}
-#doBody .doimg{position:absolute;left:14vw;bottom:0;height:75vh;display:flex;align-items:flex-end}
-#doBody .doimg img{display:block;height:75vh;width:auto;max-width:46vw;object-fit:contain}
-#doBody .dopts{position:relative;margin-left:50%;width:min(44vw,640px);max-height:80vh;overflow:auto;padding:0 3vw 0 2vw}
+#doBody .doimg{position:absolute;left:14vw;bottom:0;height:100vh;display:flex;align-items:flex-end}   /* 立绘铺满显示区域高度（m06184） */
+#doBody .doimg img{display:block;height:100vh;width:auto;object-fit:contain}                            /* 不再限 max-width：立绘是透明 PNG，横向留白本就不占视觉 */
+#doBody .dopts{position:relative;margin-left:45%;width:min(48vw,700px);max-height:80vh;overflow:auto;padding:0 3vw 0 2vw}
 #doBody .doreturn{position:absolute;right:3vw;bottom:4vh;padding:10px 26px;background:rgba(13,19,26,.85);
          border:1px solid var(--line);border-radius:9px;color:var(--txt);cursor:pointer;font-size:14px;letter-spacing:4px}
 #doBody .doreturn:hover{border-color:rgba(232,178,92,.7);color:var(--amber)}
-@media (max-width:640px){#doBody .doimg{left:2vw}#doBody .doimg img{height:52vh}
+@media (max-width:640px){#doBody .doimg{left:2vw}#doBody .doimg img{height:90vh}
          #doBody .dopts{margin-left:0;width:auto;flex:1;padding:0 4vw 16vh 46vw}}
-.dopt{display:block;width:100%;text-align:left;margin-bottom:14px;padding:14px 20px;
-      background:rgba(13,19,26,.85);border:1px solid var(--line);border-radius:9px;
-      color:var(--txt);cursor:pointer;font-size:28px}
-.dopt:hover{border-color:rgba(232,178,92,.7);background:rgba(232,178,92,.08)}
-.dopt b{letter-spacing:2px;margin-right:8px;color:var(--amber)}
-.dopt .don{color:var(--dim);font-size:24px}
-.dopt.tried{opacity:.5}
-.dopt .dmark{float:right;color:var(--red);font-size:24px}
+ .dopt{display:block;width:100%;text-align:left;margin-bottom:18px;padding:18px 28px;   /* 框体加大 + 羊皮纸亮底，和深色读者页拉开对比（m06184） */
+       background:#f2e3bd;border:1px solid var(--amber);border-radius:9px;
+       color:#20160a;cursor:pointer;font-size:28px;font-weight:600}
+ .dopt:hover{background:#fff2d0;border-color:#ffd98c}
+ .dopt b{letter-spacing:2px;margin-right:8px;color:#8a5a14}
+ .dopt .don{color:rgba(32,22,10,.55);font-size:24px}
+ .dopt.tried{opacity:.45}
+ .dopt .dmark{float:right;color:#b3402e;font-size:24px}
 /* 读者端：错误对话弹窗 */
 #dwBody .wcard{margin-bottom:10px}
 #dwBody .whint{color:var(--dim);font-size:12px;text-align:center;padding:14px}
