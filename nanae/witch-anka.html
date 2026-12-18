@@ -2562,7 +2562,7 @@ async function delEntry(e){
   const ok = await persist();
   if (!ok) return;                     // persist 失败时已经重新载入并提示
   cardCache.clear(); cardBox.clear();
-  renderTabs(); renderTimeline();
+  renderTabs(); renderTimeline(); renderPhaseBar();
   status('已删掉第 ' + no + ' 段，后面的拍号已经重排');
 }
 
@@ -3655,7 +3655,9 @@ async function addBannerPie(it){
 }
 
 /* ---------------- banner 状态机（审判流程） ---------------- */
-/* 状态存在页签对象上 t.bannerPhase ∈ idle / trial / itg；banner 图放 data/anka_web/bnr */
+/* 状态 ∈ idle / trial / itg；不再存独立游标，而是从时间线上最后一个「相位标记拍」实时推导
+   （审判开始/审问开始/审判结束这三类 banner 拍 + 审问结束那一拍 phase 拍），
+   删拍、删章之后按钮自动恢复可用。banner 图放 data/anka_web/bnr */
 const PHASES = [
   {label:'审判开始', bnr:'trial_begin.jpg',         from:['idle'],        to:'trial'},
   {label:'审问开始', bnr:'interrogation_begin.jpg', from:['trial'],        to:'itg'},
@@ -3663,7 +3665,21 @@ const PHASES = [
   {label:'审判结束', bnr:'trial_end.jpg',           from:['trial','itg'], to:'idle'},
 ];
 const PHASE_NAME = {idle:'未开庭', trial:'trail（审判中）', itg:'interrogation（审问中）'};
-function phaseOf(){ const t = curTab(); return (t && t.bannerPhase) || 'idle'; }
+function derivePhase(t){
+  let ph = 'idle';
+  ((t && t.chapters) || []).forEach(function(ch){
+    (ch.entries || []).forEach(function(x){
+      if (x.t === 'phase'){ if (x.phase === 'itg_end') ph = 'trial'; return; }
+      if (x.t !== 'banner') return;
+      const s = (x.bnr && x.bnr.src) || '';
+      if (/trial_begin/i.test(s)) ph = 'trial';
+      else if (/interrogation_begin/i.test(s)) ph = 'itg';
+      else if (/trial_end/i.test(s)) ph = 'idle';
+    });
+  });
+  return ph;
+}
+function phaseOf(){ return derivePhase(curTab()); }
 function renderPhaseBar(){
   const box = $('phaseBtns'); if (!box) return;
   const ph = phaseOf();
@@ -3693,8 +3709,6 @@ async function phaseClick(p){
                        ch: ch.id, duel:{}, at: Date.now() / 1000});
     }
   }
-  const t = curTab();
-  t.bannerPhase = p.to;
   if (!(await persist())){ renderPhaseBar(); return; }   /* persist 会整体换掉 STATE */
   renderTimeline(); renderPhaseBar();
   status(p.label + ' → 当前：' + (PHASE_NAME[p.to] || p.to));
@@ -4176,39 +4190,71 @@ async function duelPatchOpt(no, emId, kind, patch, rerender){
   if (rerender) await duelSave();
   else duelSaveSoon();
 }
-/* 错误台词编辑器：每行 说话人+表情+台词 */
+/* 错误台词编辑器：每行 说话人（下拉，可「其他人」自定名）+表情+台词 */
+function duelIsKnown(name){
+  if (!name || name === '旁白') return true;
+  return (MANIFEST.characters || []).some(function(c){ return c.name === name; });
+}
+function duelFillSpeaker(slt, cur){
+  cur = cur || '旁白';
+  slt.innerHTML = '';
+  const mk = function(label, val){ const op = document.createElement('option'); op.value = val; op.textContent = label; slt.appendChild(op); };
+  mk('旁白', '旁白');
+  (MANIFEST.characters || []).forEach(function(c){ mk(c.name, c.name); });
+  mk(duelIsKnown(cur) ? '其他人' : ('其他人·' + cur), '__OTHER__');
+  slt.value = duelIsKnown(cur) ? cur : '__OTHER__';
+}
 function duelWrongEditor(e, emId, kind){
   const wrap = document.createElement('div');
   wrap.className = 'dwrong';
   const c = (e.duel && e.duel[emId]) || null;
   const o = c && c.opts.find(function(x){ return x && x.k === kind; });
   if (!o) return wrap;
+  const liveWrong = function(){
+    const cc = duelCfgEntry(e.no, emId);
+    const x = cc && cc.opts.find(function(y){ return y && y.k === kind; });
+    return (x && x.wrong) || [];
+  };
   (o.wrong || []).forEach(function(l, i){
     const line = document.createElement('div');
     line.className = 'dwline';
-    const spk = document.createElement('input');
+    const cur0 = l.speaker || (e.speaker || '旁白');
+    const spk = document.createElement('select');
     spk.className = 'dspk';
-    spk.placeholder = '说话人';
-    spk.value = l.speaker || '';
+    duelFillSpeaker(spk, cur0);
+    const oth = document.createElement('input');
+    oth.className = 'dspk';
+    oth.type = 'text';
+    oth.placeholder = '自定名字';
+    oth.value = duelIsKnown(cur0) ? '' : cur0;
+    oth.style.display = duelIsKnown(cur0) ? 'none' : '';
     const sel = document.createElement('select');
-    duelFillExpr(sel, spk.value || (e.speaker || '旁白'), l.imgFile || '');
+    duelFillExpr(sel, cur0, l.imgFile || '');
     const tx = document.createElement('input');
     tx.className = 'dtx';
     tx.placeholder = '这句台词的内容';
     tx.value = l.text || '';
     /* 每次改动都按 no+em+kind 现查活对象：防抖保存的间隙里 STATE 会被服务端回传换掉，攥着旧引用会丢字 */
-    spk.onchange = function(){
-      const li = ((duelCfgEntry(e.no, emId) || {}).opts.find(function(x){ return x && x.k === kind; }) || {}).wrong || [];
-      if (li[i]) li[i].imgFile = '';
-      duelFillExpr(sel, spk.value || (e.speaker || '旁白'), ''); duelSaveSoon();
+    const setSpeaker = function(name){
+      const li = liveWrong();
+      if (li[i]){ li[i].speaker = name; li[i].imgFile = ''; }
+      duelFillSpeaker(spk, name);
+      if (duelIsKnown(name)) oth.style.display = 'none';
+      duelFillExpr(sel, name, '');
+      duelSaveSoon();
     };
+    spk.onchange = function(){
+      if (spk.value === '__OTHER__'){ oth.style.display = ''; oth.focus(); }  /* 等填了名字再回写，别把原来的名字弄丢 */
+      else { oth.style.display = 'none'; setSpeaker(spk.value); }
+    };
+    oth.oninput = function(){ const v = oth.value.trim(); if (v) setSpeaker(v); };
     tx.oninput = function(){
-      const li = ((duelCfgEntry(e.no, emId) || {}).opts.find(function(x){ return x && x.k === kind; }) || {}).wrong || [];
+      const li = liveWrong();
       if (li[i]){ li[i].text = tx.value; li[i].rich = ''; }
       duelSaveSoon();
     };
     sel.onchange = function(){
-      const li = ((duelCfgEntry(e.no, emId) || {}).opts.find(function(x){ return x && x.k === kind; }) || {}).wrong || [];
+      const li = liveWrong();
       if (li[i]){ li[i].imgFile = sel.value || ''; if (li[i].imgFile) li[i].rich = ''; }   // 挂表情就纯文本播，省事也够看
       duelSaveSoon();
     };
@@ -4216,7 +4262,7 @@ function duelWrongEditor(e, emId, kind){
     del.textContent = '✕';
     del.title = '删掉这句';
     del.onclick = function(){ o.wrong.splice(i, 1); duelSave(); };
-    line.appendChild(spk); line.appendChild(sel); line.appendChild(tx); line.appendChild(del);
+    line.appendChild(spk); line.appendChild(oth); line.appendChild(sel); line.appendChild(tx); line.appendChild(del);
     wrap.appendChild(line);
   });
   const add = document.createElement('button');
