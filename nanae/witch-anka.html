@@ -435,6 +435,12 @@ body.browse .entry.banner .bnbox img{border:0;border-radius:0;width:100%;max-wid
 .entry.phasepie .pieduel img{max-height:72px;border-radius:6px;border:1px solid var(--line);cursor:zoom-in}
 /* 读者端：选项弹窗 */
 #doBody .dothint{color:var(--dim);font-size:12px;margin-bottom:10px;line-height:1.7}
+/* 读者端：选项窗布局——左边思考立绘，右边选项（没配思考图就整幅都是选项） */
+#doBody .dolayout{display:flex;gap:16px;align-items:flex-start}
+#doBody .doimg{flex:0 0 auto}
+#doBody .doimg img{display:block;max-width:34vw;max-height:56vh;border-radius:12px;box-shadow:0 12px 34px rgba(0,0,0,.55)}
+#doBody .dopts{flex:1;min-width:0}
+@media (max-width:640px){#doBody .dolayout{flex-direction:column}#doBody .doimg img{max-width:56vw}}
 .dopt{display:block;width:100%;text-align:left;margin-bottom:8px;padding:10px 14px;
       background:rgba(13,19,26,.85);border:1px solid var(--line);border-radius:9px;
       color:var(--txt);cursor:pointer;font-size:14px}
@@ -963,6 +969,7 @@ body.embed main{padding:10px;gap:10px}
 <input type="file" id="libBnrFile" accept="image/png,image/jpeg,image/webp,image/gif" multiple style="display:none">
 <input type="file" id="libDuelFile" accept="image/png,image/jpeg,image/webp,image/gif" multiple style="display:none">
 <input type="file" id="libDuelbgFile" accept="image/png,image/jpeg,image/webp,image/gif" multiple style="display:none">
+<input type="file" id="libThinkFile" accept="image/png,image/jpeg,image/webp,image/gif" multiple style="display:none">
 
 <dialog id="libMask">
   <div id="libDlg">
@@ -973,6 +980,7 @@ body.embed main{padding:10px;gap:10px}
       <button class="libtab" data-lk="bnr" title="横板 banner：自己占一拍，不跟文字同框">Banner</button>
       <button class="libtab" data-lk="duel" title="论破成功时全屏弹出的人物立绘">论破人物</button>
       <button class="libtab" data-lk="duelbg" title="论破成功时从右边飞入的背景层（透明 PNG）">论破背景</button>
+      <button class="libtab" data-lk="think" title="论破选项窗左边站着的思考立绘">思考</button>
       <span class="spacer"></span>
       <button class="libtab" id="libUp">上传到这里</button>
       <button class="libtab" id="libClose" title="关掉">✕</button>
@@ -3698,6 +3706,15 @@ function apiDuelBgUpload(buf, type){
     return {ok:false, error:'上传失败：' + (err && err.message)};
   });
 }
+function apiThinkUpload(buf, type){
+  return fetch('anka-web/think/upload?t=' + encodeURIComponent(TOKEN), {
+    method:'POST',
+    headers:{'Content-Type': type || 'application/octet-stream'},
+    body: buf
+  }).then(function(r){ return r.json(); }).catch(function(err){
+    return {ok:false, error:'上传失败：' + (err && err.message)};
+  });
+}
 
 /* 时间线 / 浏览页里 banner 一拍的内容 */
 function bnrHtml(e){
@@ -3858,7 +3875,10 @@ function bnrClick(ev){
         审问结束拍 e.duel = {img: 论破图文件名}。
    读者端：小节铺完自动暂停 → 点淡金虚线热区弹选项 → 选错灰掉+错误对话 → 选对全屏论破图 → 「继续」恢复推进。
    进度存 localStorage 'anka_duel'（key = 读者标识|章id|小节标记），谁在谁的设备上算谁的。           */
-function duelUrl(src, bg){ return 'anka-web/' + (bg ? 'duelbg' : 'duel') + '/' + encodeURIComponent(src || ''); }
+function duelUrl(src, kind){
+  const dir = kind === 'bg' ? 'duelbg' : kind === 'think' ? 'think' : 'duel';
+  return 'anka-web/' + dir + '/' + encodeURIComponent(src || '');
+}
 function duelMarks(){ try{ return JSON.parse(localStorage.getItem('anka_duel') || '{}'); }catch(err){ return {}; } }
 function duelMarkPut(key, patch){
   const m = duelMarks();
@@ -3954,10 +3974,16 @@ function openDuelOpts(no, emId){
   if (!opts.length) return;
   const body = $('doBody');
   body.innerHTML = '';
+  const lay = document.createElement('div');
+  lay.className = 'dolayout';
+  const du = DUEL_CTX.sec && DUEL_CTX.sec.marker && DUEL_CTX.sec.marker.duel;
+  const think = du && du.think;
+  const col = document.createElement('div');
+  col.className = 'dopts';
   const tip = document.createElement('div');
   tip.className = 'dothint';
   tip.textContent = '指着「' + (cfg.text || '') + '」发起论破：';
-  body.appendChild(tip);
+  col.appendChild(tip);
   const tried = DUEL_CTX.tried || {};
   opts.forEach(function(o){
     const b = document.createElement('button');
@@ -3966,8 +3992,26 @@ function openDuelOpts(no, emId){
       (tried[emId + '|' + o.k] ? '<span class="dmark">✕ 试过</span>' : '') +
       (o.note ? '<span class="don">' + esc(o.note) + '</span>' : '');
     b.onclick = function(){ duelChoose(no, emId, o.k); };
-    body.appendChild(b);
+    col.appendChild(b);
   });
+  if (think){
+    const box = document.createElement('div');
+    box.className = 'doimg';
+    const im = document.createElement('img');
+    im.alt = '';
+    im.onload = function(){ im.onload = im.onerror = null; };
+    im.onerror = function(){          /* 先试服务器缩略图，静态版没这路由就退回原图 */
+      if (im.dataset.fb){ im.dataset.fb = '2'; box.remove(); return; }
+      im.dataset.fb = '1';
+      im.src = duelUrl(think, 'think');
+    };
+    im.src = 'anka-web/thumb/think/' + encodeURIComponent(think);
+    if (im.complete && !im.naturalWidth && im.dataset.fb !== '1'){ im.onerror(); }
+    box.appendChild(im);
+    lay.appendChild(box);
+  }
+  lay.appendChild(col);
+  body.appendChild(lay);
   $('dlgOpts').showModal();
 }
 function duelChoose(no, emId, k){
@@ -4050,7 +4094,7 @@ function duelSuccess(){
       const gi = document.createElement('img');
       gi.alt = ''; gi.className = 'dbglayer';
       box.appendChild(gi);            /* 背景垫底，后插的人物图压在它上面 */
-      parts.push({el: gi, anim: 'flyinbg', src: duelUrl(bg, true), isBg: 1});
+      parts.push({el: gi, anim: 'flyinbg', src: duelUrl(bg, 'bg'), isBg: 1});
     }
     if (img){
       const ci = document.createElement('img');
@@ -4310,7 +4354,7 @@ function renderDuelPanel(){
     body.appendChild(imgRow);
   } else {
     const du = sec.marker.duel = sec.marker.duel || {};
-    imgRow.innerHTML = '<h3>本小节论破图（论破成功时全屏弹出：人物从左飞入，背景从右飞入；可以只配人物）</h3>';
+    imgRow.innerHTML = '<h3>本小节论破图（论破成功时全屏弹出：人物从左飞入，背景从右飞入，可以只配人物；思考图站在选项窗左边）</h3>';
     const mkLine = function(key, label, kind){
       const src0 = du[key] || '';
       const g = document.createElement('div');
@@ -4321,9 +4365,9 @@ function renderDuelPanel(){
       g.appendChild(tag);
       if (src0){
         const im = document.createElement('img');
-        im.src = duelUrl(src0, key === 'bg');
+        im.src = duelUrl(src0, key);
         im.alt = src0;
-        im.onclick = function(){ showImgModal(duelUrl(src0, key === 'bg'), src0); };
+        im.onclick = function(){ showImgModal(duelUrl(src0, key), src0); };
         g.appendChild(im);
         const lab = document.createElement('span');
         lab.className = 'dim';
@@ -4357,6 +4401,7 @@ function renderDuelPanel(){
     };
     mkLine('img', '人物：', 'duel');
     mkLine('bg', '背景：', 'duelbg');
+    mkLine('think', '思考：', 'think');
     body.appendChild(imgRow);
   }
   info.textContent = '着重 ' + nEm + ' 处 · 配了选项 ' + nCfg + ' 处';
@@ -4520,12 +4565,12 @@ function bnrThumbsHtml(list){
 /* ================= 素材库：CG 与音频共用一块，点一下就挂到当前这一拍 =================
    「库」就是服务器上 cg/ 和 aud/ 两个目录本身——上传进哪，哪就是库；
    拍子引用的是文件名，所以同一个素材可以被很多拍反复用。 */
-const LIB_URL = {cg:'anka-web/cgimg/', aud:'anka-web/aud/', bnr:'anka-web/bnr/', duel:'anka-web/duel/', duelbg:'anka-web/duelbg/'};
+const LIB_URL = {cg:'anka-web/cgimg/', aud:'anka-web/aud/', bnr:'anka-web/bnr/', duel:'anka-web/duel/', duelbg:'anka-web/duelbg/', think:'anka-web/think/'};
 /* 素材库格子专用浏览小图（服务器按需出 480px webp 并缓存）。挂拍/读者页仍走上面的原图。
    小图拿不到时 onerror 自动退回原图，静态版没这个路由也不受影响。 */
-const LIB_THUMB = {cg:'anka-web/thumb/cg/', bnr:'anka-web/thumb/bnr/', duel:'anka-web/thumb/duel/', duelbg:'anka-web/thumb/duelbg/'};
+const LIB_THUMB = {cg:'anka-web/thumb/cg/', bnr:'anka-web/thumb/bnr/', duel:'anka-web/thumb/duel/', duelbg:'anka-web/thumb/duelbg/', think:'anka-web/thumb/think/'};
 let libKind = 'cg';          // 当前页签
-let libCache = {cg:null, aud:null, bnr:null, duel:null, duelbg:null};
+let libCache = {cg:null, aud:null, bnr:null, duel:null, duelbg:null, think:null};
 let libPickCb = null;        // 编辑弹窗等地方：点库里的素材走这个回调，而不是挂到输入框那排
 
 function libApi(op, kind, src){
@@ -4591,6 +4636,17 @@ function libItemHtml(kind, it, i){
       '<button class="delx" data-ld="' + i + '" title="从库里删掉">✕</button>' +
       '</div>';
   }
+  if (kind === 'think'){
+    // 思考图：竖构图立绘，普通格子就够
+    return '<div class="libit">' +
+      '<div class="pic" data-lpu="' + i + '" title="点一下设为思考图"><img loading="lazy" src="' +
+        LIB_THUMB.think + encodeURIComponent(it.src) + '" onerror="this.onerror=null;this.src=\'' +
+        LIB_URL.think + encodeURIComponent(it.src) + '\'" alt=""></div>' +
+      '<div class="nm" title="' + esc(it.src) + '">' + esc(it.src) + '</div>' +
+      '<button class="usebtn" data-lu="' + i + '">设为思考图</button>' +
+      '<button class="delx" data-ld="' + i + '" title="从库里删掉">✕</button>' +
+      '</div>';
+  }
   return '<div class="libit">' +
     '<div class="adt" data-lpu="' + i + '" title="点一下试听"><span>🎶</span><span class="adur">' +
       (it.dur ? mmss(it.dur) : '--:--') + '</span></div>' +
@@ -4611,6 +4667,7 @@ function libRender(){
                                   : libKind === 'aud' ? '上传音频到这里'
                                   : libKind === 'duel' ? '上传论破图到这里'
                                   : libKind === 'duelbg' ? '上传论破背景到这里'
+                                  : libKind === 'think' ? '上传思考图到这里'
                                   : '上传 banner 到这里';
   const tip = $('libTip');
   if (tip) tip.textContent = libKind === 'cg'
@@ -4621,6 +4678,8 @@ function libRender(){
     ? '论破人物：审问小节论破成功时从左边飞入的那张立绘，在「论破设置」面板里挑。'
     : libKind === 'duelbg'
     ? '论破背景：论破成功时垫在人物后面、从右边飞入的背景层（要透明 PNG），在「论破设置」面板里挑。'
+    : libKind === 'think'
+    ? '思考图：读者点着重字发起论破时，选项窗左边站着的那张立绘，在「论破设置」面板里挑。'
     : '横板 banner：点「单独成拍」它自己占一拍，不跟文字同框。';
   const ch = writeChap();
   const live = !!(ch && !ch.closedAt);
@@ -4633,7 +4692,8 @@ function libRender(){
     box.innerHTML = '<div class="libempty">' +
       (libKind === 'cg' ? '库里还没有 CG' : libKind === 'aud' ? '库里还没有音频'
        : libKind === 'duel' ? '库里还没有论破人物图'
-       : libKind === 'duelbg' ? '库里还没有论破背景图' : '库里还没有 banner') +
+       : libKind === 'duelbg' ? '库里还没有论破背景图'
+       : libKind === 'think' ? '库里还没有思考图' : '库里还没有 banner') +
       '，点上面的「上传」先传几个进来。</div>';
     return;
   }
@@ -4669,7 +4729,7 @@ function libUse(kind, i){
     libPickCb(it);
     return;
   }
-  if (kind === 'duel' || kind === 'duelbg') return status('论破图在「论破设置」面板里点「从素材库挑」使用');
+  if (kind === 'duel' || kind === 'duelbg' || kind === 'think') return status('论破图在「论破设置」面板里点「从素材库挑」使用');
   if (!appendTarget()) return;
   if (kind === 'cg'){
     if (pendingCgs.some(function(c){ return c.src === it.src; })) return status('这一拍已经挂了这张图');
@@ -4703,7 +4763,8 @@ function libDel(kind, i){
 /* 往库里传：传完留在库里，不自动挂到这一拍 */
 function libPick(kind){
   const inp = $(kind === 'cg' ? 'libCgFile' : kind === 'aud' ? 'libAudFile'
-              : kind === 'duel' ? 'libDuelFile' : kind === 'duelbg' ? 'libDuelbgFile' : 'libBnrFile');
+              : kind === 'duel' ? 'libDuelFile' : kind === 'duelbg' ? 'libDuelbgFile'
+              : kind === 'think' ? 'libThinkFile' : 'libBnrFile');
   if (!inp) return;
   inp.value = '';
   inp.onchange = async function(){
@@ -4722,6 +4783,7 @@ function libPick(kind){
             : kind === 'aud' ? await apiAudUpload(buf, f.type)
             : kind === 'duel' ? await apiDuelUpload(buf, f.type)
             : kind === 'duelbg' ? await apiDuelBgUpload(buf, f.type)
+            : kind === 'think' ? await apiThinkUpload(buf, f.type)
             : await apiBnrUpload(buf, f.type);
       } catch(err){
         r = {ok:false, error:(err && err.message) || '读文件失败'};
