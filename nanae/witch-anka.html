@@ -4436,6 +4436,9 @@ function bnrThumbsHtml(list){
    「库」就是服务器上 cg/ 和 aud/ 两个目录本身——上传进哪，哪就是库；
    拍子引用的是文件名，所以同一个素材可以被很多拍反复用。 */
 const LIB_URL = {cg:'anka-web/cgimg/', aud:'anka-web/aud/', bnr:'anka-web/bnr/', duel:'anka-web/duel/'};
+/* 素材库格子专用浏览小图（服务器按需出 480px webp 并缓存）。挂拍/读者页仍走上面的原图。
+   小图拿不到时 onerror 自动退回原图，静态版没这个路由也不受影响。 */
+const LIB_THUMB = {cg:'anka-web/thumb/cg/', bnr:'anka-web/thumb/bnr/', duel:'anka-web/thumb/duel/'};
 let libKind = 'cg';          // 当前页签
 let libCache = {cg:null, aud:null, bnr:null, duel:null};
 let libPickCb = null;        // 编辑弹窗等地方：点库里的素材走这个回调，而不是挂到输入框那排
@@ -4463,7 +4466,8 @@ function libItemHtml(kind, it, i){
   if (kind === 'cg'){
     return '<div class="libit">' +
       '<div class="pic" data-lpu="' + i + '" title="点一下挂到当前这一拍"><img loading="lazy" src="' +
-        LIB_URL.cg + encodeURIComponent(it.src) + '" alt=""></div>' +
+        LIB_THUMB.cg + encodeURIComponent(it.src) + '" onerror="this.onerror=null;this.src=\'' +
+        LIB_URL.cg + encodeURIComponent(it.src) + '\'" alt=""></div>' +
       '<div class="nm" title="' + esc(it.src) + '">' + esc(it.src) + '</div>' +
       '<button class="usebtn" data-lu="' + i + '">挂到这一拍</button>' +
       '<button class="delx" data-ld="' + i + '" title="从库里删掉">✕</button>' +
@@ -4473,7 +4477,8 @@ function libItemHtml(kind, it, i){
     // 横板卡：宽格子 + 完整显示，一眼看得出构图
     return '<div class="libit">' +
       '<div class="pic wide" data-lpu="' + i + '" title="点一下挂到当前这一拍"><img loading="lazy" src="' +
-        LIB_URL.bnr + encodeURIComponent(it.src) + '" alt=""></div>' +
+        LIB_THUMB.bnr + encodeURIComponent(it.src) + '" onerror="this.onerror=null;this.src=\'' +
+        LIB_URL.bnr + encodeURIComponent(it.src) + '\'" alt=""></div>' +
       '<div class="nm" title="' + esc(it.src) + '">' + esc(it.src) + '</div>' +
       '<button class="usebtn" data-lu="' + i + '">单独成拍</button>' +
       '<button class="delx" data-ld="' + i + '" title="从库里删掉">✕</button>' +
@@ -4483,7 +4488,8 @@ function libItemHtml(kind, it, i){
     // 论破图：也是横板大图，从论破面板里挑
     return '<div class="libit">' +
       '<div class="pic wide" data-lpu="' + i + '" title="点一下设为论破图"><img loading="lazy" src="' +
-        LIB_URL.duel + encodeURIComponent(it.src) + '" alt=""></div>' +
+        LIB_THUMB.duel + encodeURIComponent(it.src) + '" onerror="this.onerror=null;this.src=\'' +
+        LIB_URL.duel + encodeURIComponent(it.src) + '\'" alt=""></div>' +
       '<div class="nm" title="' + esc(it.src) + '">' + esc(it.src) + '</div>' +
       '<button class="usebtn" data-lu="' + i + '">设为论破图</button>' +
       '<button class="delx" data-ld="' + i + '" title="从库里删掉">✕</button>' +
