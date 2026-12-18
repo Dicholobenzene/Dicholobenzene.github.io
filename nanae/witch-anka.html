@@ -3688,7 +3688,7 @@ function renderPhaseBar(){
     const b = document.createElement('button');
     b.textContent = p.label;
     b.disabled = p.from.indexOf(ph) < 0;
-    b.title = p.bnr ? p.label + '（记一拍 banner）' : p.pie ? p.label + '（记一拍：审问小节收口，论破图配在这一拍）' : p.label + '（只切状态，不记拍）';
+    b.title = p.bnr ? p.label + '（记一拍 banner）' : p.pie ? p.label + '（记一拍：审问小节收口，论破图配在这一拍；会先让你选插在哪一拍后面）' : p.label + '（只切状态，不记拍）';
     b.onclick = function(){ phaseClick(p); };
     box.appendChild(b);
   });
@@ -3697,21 +3697,77 @@ function renderPhaseBar(){
 }
 async function phaseClick(p){
   if (p.from.indexOf(phaseOf()) < 0) return;
-  if (p.bnr || p.pie){
+  if (p.pie === 'itg_end'){                       /* 审问结束：先选插在哪一拍后面 */
+    const ch0 = appendTarget();
+    if (!ch0) return;
+    let lb = 0;
+    (ch0.entries || []).forEach(function(x, i){ if (isItgBegin(x)) lb = i + 1; });
+    askItgEndPos(ch0, lb, '审问结束', function(idx){ insertItgEnd(ch0, idx); });
+    return;
+  }
+  if (p.bnr){
     const ch = appendTarget();          /* 插拍必须落在当前开着的章 */
     if (!ch) return;
     ch.entries = ch.entries || [];
-    if (p.bnr){
-      ch.entries.push({t:'banner', no: ch.entries.length + 1, ch: ch.id,
-                       bnr: bnrItem(p.bnr, ''), at: Date.now() / 1000});
-    } else {
-      ch.entries.push({t:'phase', phase:p.pie, text:p.label, no: ch.entries.length + 1,
-                       ch: ch.id, duel:{}, at: Date.now() / 1000});
-    }
+    ch.entries.push({t:'banner', no: ch.entries.length + 1, ch: ch.id,
+                     bnr: bnrItem(p.bnr, ''), at: Date.now() / 1000});
   }
   if (!(await persist())){ renderPhaseBar(); return; }   /* persist 会整体换掉 STATE */
   renderTimeline(); renderPhaseBar();
   status(p.label + ' → 当前：' + (PHASE_NAME[p.to] || p.to));
+}
+/* —— 「审问结束」补拍：先选落在哪一拍后面，再插进去 —— */
+function posBlurb(x){
+  if (!x) return '（空拍）';
+  if (x.t === 'say') return '「' + (x.speaker || '旁白') + '」' + (String(x.text || '').slice(0, 18) || '（空）');
+  if (x.t === 'banner') return 'Banner：' + ((x.bnr && (x.bnr.cap || x.bnr.src)) || '空');
+  if (x.t === 'cg') return '纯 CG（' + cgsOf(x).length + ' 张）';
+  if (x.t === 'phase') return '审问结束标记';
+  if (x.t === 'vote') return '安价：' + (String(x.question || '').slice(0, 18) || '（空）');
+  if (x.t === 'roll') return '掷骰：' + (String(x.question || '').slice(0, 18) || '（空）');
+  return x.t || '拍';
+}
+function askItgEndPos(ch, minIdx, what, then){
+  const es = (ch && ch.entries) || [];
+  if (minIdx > es.length) minIdx = es.length;
+  if (minIdx < 0) minIdx = 0;
+  const dlg = document.createElement('dialog');
+  dlg.innerHTML = '<div class="dlg-hd"><h3>「' + what + '」插在哪一拍后面？</h3></div>' +
+                  '<div class="dlg-bd"></div>' +
+                  '<div class="dlg-ft"><button type="button" data-x="c">取消</button>' +
+                  '<button type="button" data-x="k">插入</button></div>';
+  const sel = document.createElement('select');
+  sel.style.width = '100%';
+  const mk = function(label, v){ const op = document.createElement('option'); op.value = String(v); op.textContent = label; sel.appendChild(op); };
+  if (minIdx === 0) mk('章头（第 1 拍之前）', 0);
+  for (let i = Math.max(1, minIdx); i <= es.length; i++) mk('第 ' + i + ' 拍之后：' + posBlurb(es[i - 1]), i);
+  sel.value = String(es.length);                       /* 默认章尾，跟原来行为一致 */
+  const bd = dlg.querySelector('.dlg-bd');
+  bd.appendChild(sel);
+  const hint = document.createElement('div');
+  hint.className = 'dim';
+  hint.style.marginTop = '8px';
+  hint.textContent = '插在中途时，后面的拍号自动顺移；补完在论破面板里给这一拍配论破图。';
+  bd.appendChild(hint);
+  dlg.querySelector('.dlg-ft').onclick = function(ev){
+    const x = ev.target && ev.target.getAttribute && ev.target.getAttribute('data-x');
+    if (x === 'k') then(parseInt(sel.value, 10) || 0);
+    dlg.close();
+  };
+  document.body.appendChild(dlg);
+  dlg.addEventListener('close', function(){ dlg.remove(); });
+  dlg.showModal();
+}
+async function insertItgEnd(ch, idx){
+  ch.entries = ch.entries || [];
+  const at = Math.max(0, Math.min(idx, ch.entries.length));
+  ch.entries.splice(at, 0, {t:'phase', phase:'itg_end', text:'审问结束', no: 0,
+                            ch: ch.id, duel:{}, at: Date.now() / 1000});
+  renumber(ch);
+  ch.logged = 0;
+  if (!(await persist())){ renderPhaseBar(); return; }
+  renderTimeline(); renderPhaseBar();
+  status(at ? '已在第 ' + at + ' 拍之后补上「审问结束」' : '已在章头补上「审问结束」');
 }
 
 /* 时间线上点 banner 看大图 */
@@ -4105,11 +4161,11 @@ function renderDuelPanel(){
   if (!sec.marker){
     const addb = document.createElement('button');
     addb.textContent = '补一拍「审问结束」';
-    addb.title = '这一小节还没收口：在章尾补一记审问结束拍，论破图配在那一拍上';
+    addb.title = '这一小节还没收口：选一记位置补上「审问结束」拍（只能落在本小节审问开始之后），论破图配在那一拍上';
     addb.onclick = function(){
-      ch.entries.push({t: 'phase', phase: 'itg_end', text: '审问结束', no: ch.entries.length + 1,
-                       ch: ch.id, duel: {}, at: Date.now() / 1000});
-      duelSave().then(function(){ renderTimeline(); renderPhaseBar(); });
+      askItgEndPos(ch, sec.start + 1, '审问结束', function(idx){
+        insertItgEnd(ch, idx);
+      });
     };
     imgRow.appendChild(addb);
     imgRow.appendChild(document.createTextNode(' 小节没收口，读者会一直读到章尾才暂停。'));
