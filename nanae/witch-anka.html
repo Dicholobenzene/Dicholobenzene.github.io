@@ -3840,6 +3840,18 @@ function duelMarkPut(key, patch){
   m[key] = Object.assign(m[key] || {}, patch);
   try{ localStorage.setItem('anka_duel', JSON.stringify(m)); }catch(err){}
 }
+/* 下拉切章重新进入这一章时调用：把本机这一章的论破进度（已通关/试过）全部抹掉，
+   审问回到初始状态。刷新、重开页面不走这里，续读时论破进度照旧保留（2026-12-18 用户确认口径）。 */
+function duelClearChap(ch){
+  if (!ch) return;
+  try {
+    const m = duelMarks();
+    const pre = readerKey() + '|' + ch.id + '|';
+    let hit = 0;
+    Object.keys(m).forEach(function(k){ if (k.indexOf(pre) === 0){ delete m[k]; hit = 1; } });
+    if (hit) localStorage.setItem('anka_duel', JSON.stringify(m));
+  } catch(err){}
+}
 function duelSecKey(ch, sec){
   return readerKey() + '|' + ch.id + '|' + (sec.marker ? 'e' + sec.marker.no : 's' + sec.start);
 }
@@ -5638,8 +5650,10 @@ function renderViewer(){
     viewer.chId = key;
     $('bStage').innerHTML = '';
     const seen = viewer.seen[key];
-    let n = inBrowser() ? (viewer.jump ? 0 : (seen == null ? 0 : Math.min(seen, list.length))) : list.length;
+    const jumping = !!viewer.jump;
+    let n = inBrowser() ? (jumping ? 0 : (seen == null ? 0 : Math.min(seen, list.length))) : list.length;
     viewer.jump = 0;
+    if (jumping) duelClearChap(ch);   // 切章重进：这一章论破进度回初始（审问重打）；刷新不走这里，续读保留 done
     viewer.idx = Math.max(0, Math.min(n, list.length));
     if (viewer.idx > 0){
       duelRefreshCtx();
