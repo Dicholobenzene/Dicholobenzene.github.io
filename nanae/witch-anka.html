@@ -438,23 +438,23 @@ body.browse .entry.banner .bnbox img{border:0;border-radius:0;width:100%;max-wid
          background:transparent;border:0;border-radius:0;box-shadow:none;overflow:hidden}
 #dlgOpts::backdrop{background:rgba(6,10,15,.30)}   /* 只留一点点暗场，窗口本体全透明；要完全清透改 .0 */
 #dlgOpts .dlg-bd{padding:0;max-height:none;height:100%;overflow:visible;background:transparent}
-#doBody{position:relative;height:100%;display:flex;align-items:center;justify-content:flex-end}
+#doBody{position:relative;height:100%;display:flex;align-items:center;justify-content:flex-start}
 #doBody .doimg{position:absolute;left:14vw;bottom:0;height:75vh;display:flex;align-items:flex-end}
 #doBody .doimg img{display:block;height:75vh;width:auto;max-width:46vw;object-fit:contain}
-#doBody .dopts{position:relative;width:min(430px,40vw);max-height:80vh;overflow:auto;padding:0 3vw 0 0}
+#doBody .dopts{position:relative;margin-left:50%;width:min(44vw,640px);max-height:80vh;overflow:auto;padding:0 3vw 0 2vw}
 #doBody .doreturn{position:absolute;right:3vw;bottom:4vh;padding:10px 26px;background:rgba(13,19,26,.85);
          border:1px solid var(--line);border-radius:9px;color:var(--txt);cursor:pointer;font-size:14px;letter-spacing:4px}
 #doBody .doreturn:hover{border-color:rgba(232,178,92,.7);color:var(--amber)}
 @media (max-width:640px){#doBody .doimg{left:2vw}#doBody .doimg img{height:52vh}
-         #doBody .dopts{width:auto;flex:1;padding:0 4vw 16vh 46vw}}
-.dopt{display:block;width:100%;text-align:left;margin-bottom:8px;padding:10px 14px;
+         #doBody .dopts{margin-left:0;width:auto;flex:1;padding:0 4vw 16vh 46vw}}
+.dopt{display:block;width:100%;text-align:left;margin-bottom:14px;padding:14px 20px;
       background:rgba(13,19,26,.85);border:1px solid var(--line);border-radius:9px;
-      color:var(--txt);cursor:pointer;font-size:14px}
+      color:var(--txt);cursor:pointer;font-size:28px}
 .dopt:hover{border-color:rgba(232,178,92,.7);background:rgba(232,178,92,.08)}
 .dopt b{letter-spacing:2px;margin-right:8px;color:var(--amber)}
-.dopt .don{color:var(--dim);font-size:12px}
+.dopt .don{color:var(--dim);font-size:24px}
 .dopt.tried{opacity:.5}
-.dopt .dmark{float:right;color:var(--red);font-size:12px}
+.dopt .dmark{float:right;color:var(--red);font-size:24px}
 /* 读者端：错误对话弹窗 */
 #dwBody .wcard{margin-bottom:10px}
 #dwBody .whint{color:var(--dim);font-size:12px;text-align:center;padding:14px}
@@ -463,11 +463,11 @@ body.browse .entry.banner .bnbox img{border:0;border-radius:0;width:100%;max-wid
          flex-direction:column;background:rgba(4,7,10,.96)}
 .duelbig.on{display:flex}
 .duelbig .dbinner{display:flex;flex-direction:column;align-items:center;max-width:94vw}
-.duelbig img{max-width:92vw;max-height:76vh;border-radius:10px;box-shadow:0 24px 70px rgba(0,0,0,.7);opacity:0}
+.duelbig img{max-width:92vw;max-height:76vh;opacity:0}   /* 人物/背景都是透明 PNG 立绘：别加 box-shadow/border-radius，那会在画布四周透明留白处画出一圈“悬浮边框”（m06044 用户看到的右下角边框就是这个） */
 .duelbig .dbstage{display:grid;place-items:center}
 .duelbig .dbstage img{grid-area:1/1}
 .duelbig img.flyin{opacity:1;animation:dbfly 1.5s cubic-bezier(.12,.72,.22,1) both}
-.duelbig img.flyinbg{opacity:1;box-shadow:none;animation:dbflybg 1s cubic-bezier(.12,.72,.22,1) both}
+.duelbig img.flyinbg{opacity:1;animation:dbflybg 1s cubic-bezier(.12,.72,.22,1) both}
 @keyframes dbfly{from{transform:translateX(-115vw)}to{transform:translateX(0)}}
 @keyframes dbflybg{from{transform:translateX(115vw)}to{transform:translateX(0)}}
 .duelbig .late{opacity:0;transform:translateY(10px);transition:opacity .5s ease,transform .5s ease}
@@ -478,6 +478,8 @@ body.browse .entry.banner .bnbox img{border:0;border-radius:0;width:100%;max-wid
 .duelbig button{margin-top:14px;padding:8px 34px;border:1px solid rgba(232,178,92,.6);border-radius:9px;
                 background:rgba(232,178,92,.12);color:var(--amber);font-size:15px;cursor:pointer}
 .duelbig button:hover{background:rgba(232,178,92,.25)}
+.duelbig button.replay{border-color:var(--line);background:rgba(13,19,26,.85);color:var(--dim)}
+.duelbig button.replay:hover{border-color:rgba(232,178,92,.7);color:var(--amber)}
 /* 写作端：论破设置面板 */
 .dsec{margin-bottom:14px}
 .dsec>h3{margin:0 0 8px}
@@ -3960,8 +3962,36 @@ function duelRefreshCtx(){
     const full = sec.marker ? viewer.idx >= sec.end + 1 : viewer.idx >= list.length;
     if (!full) continue;                                 // 还没铺完，正常推进
     DUEL_CTX = {ch: ch, sec: sec, tried: mk.tried || {}, ems: ems};
+    duelPreload();
     return;
   }
+}
+/* 预载（m06044）：一进「待论破」暂停态就按 思考→人物→背景 排队下载原图，
+   上一张加载完（无论成败）立刻开始下一张；真弹选项窗/真论破时直接吃缓存，不再现场卡加载。 */
+let duelPreKey = '';
+function duelPreload(){
+  const sec = DUEL_CTX && DUEL_CTX.sec;
+  const du = sec && sec.marker && sec.marker.duel;
+  if (!du) return;
+  const urls = [];
+  if (du.think) urls.push(duelUrl(du.think, 'think'));
+  if (du.img) urls.push(duelUrl(du.img));
+  if (du.bg) urls.push(duelUrl(du.bg, 'bg'));
+  const key = urls.join('|');
+  if (!key || key === duelPreKey) return;      /* 同一段只排一次队 */
+  duelPreKey = key;
+  const keep = [];                             /* 攒住引用，别让 GC 把刚下好的图回收了 */
+  let i = 0;
+  const next = function(){
+    if (i >= urls.length) return;
+    const im = new Image();
+    keep.push(im);
+    const go = function(){ im.onload = im.onerror = null; next(); };
+    im.onload = go; im.onerror = go;
+    im.src = urls[i++];
+    if (im.complete) go();                     /* 已在缓存：当帧算加载完，直接下一张 */
+  };
+  next();
 }
 function duelEntryByNo(no){
   const ch = curChap();
@@ -3998,14 +4028,10 @@ function openDuelOpts(no, emId){
     box.className = 'doimg';
     const im = document.createElement('img');
     im.alt = '';
-    im.onload = function(){ im.onload = im.onerror = null; };
-    im.onerror = function(){          /* 先试服务器缩略图，静态版没这路由就退回原图 */
-      if (im.dataset.fb){ im.dataset.fb = '2'; box.remove(); return; }
-      im.dataset.fb = '1';
-      im.src = duelUrl(think, 'think');
-    };
-    im.src = 'anka-web/thumb/think/' + encodeURIComponent(think);
-    if (im.complete && !im.naturalWidth && im.dataset.fb !== '1'){ im.onerror(); }
+    /* 这里用原图不用缩略图：缩略图长边才 480、还被压到深色底上（THUMB_BG），
+       放到 75vh 高既糊又黑框（m06067）；预载已提前把原图喂进缓存。 */
+    im.onerror = function(){ im.onerror = null; box.remove(); };
+    im.src = duelUrl(think, 'think');
     box.appendChild(im);
     body.appendChild(box);
   }
@@ -4068,8 +4094,8 @@ async function openWrongDialog(opt){
   }
   $('dlgWrong').showModal();
 }
-/* 选对：人物从左飞入 1.5s、背景从右飞入 1s（可只有人物），全停稳后「继续」才淡入（q3/m05578） */
-let duelFly = 0;   /* 飞入期间：点遮罩不算「继续」，防误触跳过 */
+/* 选对：人物从左飞入 1.5s、背景从右飞入 1s（可只有人物），全停稳后「继续/重播」才淡入（q3/m05578） */
+let duelFly = 0;   /* 飞入/加载期间：点遮罩不算「继续」，防误触跳过 */
 let duelFlyTimer = 0;
 function duelSuccess(){
   clearTimeout(duelFlyTimer);
@@ -4080,6 +4106,7 @@ function duelSuccess(){
   const bg = du && du.bg;
   const inner = $('duelBig').querySelector('.dbinner');
   inner.innerHTML = '';
+  const parts = [];
   const cap = document.createElement('div');
   cap.className = 'vcap late';
   cap.textContent = '—— 论破 —';
@@ -4087,11 +4114,27 @@ function duelSuccess(){
   btn.className = 'late';
   btn.textContent = '继续 ▶';
   btn.onclick = function(ev){ ev.stopPropagation(); if (!duelFly) duelDoneContinue(); };
-  const showLate = function(){ duelFly = 0; cap.classList.add('show'); btn.classList.add('show'); };
+  const replay = document.createElement('button');      /* 重播：停稳后可反复重放飞入动画（m06044） */
+  replay.className = 'late replay';
+  replay.textContent = '↺ 重播';
+  const showLate = function(){ duelFly = 0; cap.classList.add('show'); btn.classList.add('show'); replay.classList.add('show'); };
+  const fly = function(){
+    if (!parts.length) return;
+    clearTimeout(duelFlyTimer);
+    duelFly = 1;
+    cap.classList.remove('show'); btn.classList.remove('show'); replay.classList.remove('show');
+    parts.forEach(function(p){ p.el.classList.remove(p.anim); });
+    void inner.offsetWidth;                              /* 强制回流，动画才会从头重放 */
+    parts.forEach(function(p){ p.el.classList.add(p.anim); });
+    let done = false;
+    const fin = function(){ if (!done){ done = true; showLate(); } };
+    parts[parts.length - 1].el.addEventListener('animationend', fin, {once: true});  /* 人物 1.5s 比背景 1s 晚落位 */
+    duelFlyTimer = setTimeout(fin, 2200);   /* 后台标签页里动画事件可能被冻结，兜底 */
+  };
+  replay.onclick = function(ev){ ev.stopPropagation(); if (!duelFly) fly(); };
   if (img || bg){
     const box = document.createElement('div');
     box.className = 'dbstage';
-    const parts = [];
     if (bg){
       const gi = document.createElement('img');
       gi.alt = ''; gi.className = 'dbglayer';
@@ -4107,14 +4150,8 @@ function duelSuccess(){
     inner.appendChild(box);
     inner.appendChild(cap);
     inner.appendChild(btn);
+    inner.appendChild(replay);
     duelFly = 1;
-    const start = function(){
-      parts.forEach(function(p){ p.el.classList.add(p.anim); });
-      let done = false;
-      const fin = function(){ if (!done){ done = true; showLate(); } };
-      parts[parts.length - 1].el.addEventListener('animationend', fin);  /* 人物 1.5s 比背景 1s 晚落位 */
-      duelFlyTimer = setTimeout(fin, 2200);   /* 后台标签页里动画事件可能被冻结，兜底 */
-    };
     const failAll = function(){
       dead = 1;
       box.remove();
@@ -4127,18 +4164,18 @@ function duelSuccess(){
     let dead = 0;
     let left = parts.length;
     parts.forEach(function(p){
-      p.el.onload = function(){ if (dead) return; p.el.onload = p.el.onerror = null; if (--left <= 0) start(); };
+      p.el.onload = function(){ if (dead) return; p.el.onload = p.el.onerror = null; if (--left <= 0) fly(); };
       p.el.onerror = function(){
         if (dead) return;
         p.el.onload = p.el.onerror = null; p.el.remove();
         const i = parts.indexOf(p); if (i >= 0) parts.splice(i, 1);
         if (!p.isBg){ failAll(); return; }   /* 人物挂了这拍就塌了，背景挂了还能只剩人物 */
-        if (--left <= 0){ parts.length ? start() : failAll(); }
+        if (--left <= 0){ parts.length ? fly() : failAll(); }
       };
     });
     parts.forEach(function(p){
       p.el.src = p.src;
-      if (p.el.complete && p.el.naturalWidth){ p.el.onload(); }   /* 论破失败灰显时多半已下载过 */
+      if (p.el.complete && p.el.naturalWidth){ p.el.onload(); }   /* 预载命中缓存，直接起飞 */
     });
   } else {
     const d0 = document.createElement('div');
