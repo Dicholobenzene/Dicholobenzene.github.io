@@ -5956,6 +5956,29 @@ function onStageWheel(ev){
 $('bStage') && $('bStage').addEventListener('wheel', onStageWheel, {passive:true});
 $('bBrowseBg') && $('bBrowseBg').addEventListener('wheel', onStageWheel, {passive:true});
 
+/* 手机：已经滚到最底下，还继续往上推（继续往下翻）时，和点一下一样出下一拍。
+   只认单指上滑；每次手势在最底部推过 48px 才触发一次，不挡浏览器自己的滚动。 */
+let swipeTouch = {y: null, acc: 0, fired: false};
+function swipeTouchReset(){ swipeTouch.y = null; swipeTouch.acc = 0; swipeTouch.fired = false; }
+$('browseview').addEventListener('touchstart', function(ev){
+  if (!viewer.on || ev.touches.length !== 1){ swipeTouchReset(); return; }
+  swipeTouch.y = ev.touches[0].clientY; swipeTouch.acc = 0; swipeTouch.fired = false;
+}, {passive:true});
+$('browseview').addEventListener('touchmove', function(ev){
+  if (swipeTouch.y == null || ev.touches.length !== 1) return;
+  const y = ev.touches[0].clientY;
+  const dy = swipeTouch.y - y;                 // 手指往上 = 内容继续往下翻
+  swipeTouch.y = y;
+  if (!viewer.on || swipeTouch.fired || dy === 0) return;
+  const stage = $('bStage');
+  if (!stage) return;
+  if (stage.scrollTop < stage.scrollHeight - stage.clientHeight - 2){ swipeTouch.acc = 0; return; }
+  swipeTouch.acc = Math.max(0, swipeTouch.acc + dy);   // 中途往回拖，把攒的距离抵消掉
+  if (swipeTouch.acc >= 48){ swipeTouch.fired = true; swipeTouch.acc = 0; showNext(); }
+}, {passive:true});
+$('browseview').addEventListener('touchend', swipeTouchReset, {passive:true});
+$('browseview').addEventListener('touchcancel', swipeTouchReset, {passive:true});
+
 document.addEventListener('keydown', function(ev){
   if (!viewer.on) return;
   if ($('modalImg').classList.contains('on')){     // 在看大图：别让空格翻下一拍
