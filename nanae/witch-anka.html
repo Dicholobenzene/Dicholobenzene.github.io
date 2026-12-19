@@ -80,6 +80,18 @@ main.noexpr{grid-template-columns:1fr}
          overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--panel2)}
 .ex.on span{color:var(--amber)}
 
+/* 表情管理弹窗：改名 / 删除 */
+.exprm-set{margin:12px 0 6px;font-size:12px;color:var(--amber);letter-spacing:1px}
+.exprm-row{display:flex;align-items:center;gap:6px;padding:5px 6px;margin-bottom:6px;
+           border:1px solid var(--line);border-radius:8px;background:#0d131a}
+.exprm-row img{width:42px;height:42px;object-fit:cover;border-radius:6px;
+               border:1px solid var(--line);flex:none}
+.exprm-row input{flex:1;min-width:90px;font-size:13px;padding:4px 6px}
+.exprm-row .use{flex:none;font-size:11px;color:var(--dim);white-space:nowrap}
+.exprm-row button{font-size:12px;padding:3px 9px}
+.exprm-row button:disabled{opacity:.35;cursor:not-allowed}
+.exprm-row .del{color:var(--red)}
+
 /* 「其他人」的名字输入框：占据表情区的位置 */
 .otherbox{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;
           padding:18px 4px;align-items:center;justify-content:flex-start}
@@ -744,7 +756,8 @@ body.embed main{padding:10px;gap:10px}
     <div class="toolbar"><span class="lbl">说话人</span>
       <div class="speakers" id="speakers"></div></div>
     <div class="colhead"><span>表情差分</span><span class="who" id="exprWho"></span>
-      <span class="spacer"></span><span class="dim" id="curExpr"></span></div>
+      <span class="spacer"></span><span class="dim" id="curExpr"></span>
+      <button class="ghost" id="btnExprMgr" style="display:none;font-size:11px;padding:2px 7px;letter-spacing:0" title="给这个角色的表情改名 / 删除">管理</button></div>
     <div class="stylerow" id="charStyle"></div>
     <div class="sets" id="sets"></div>
     <div class="exprs" id="exprs"><div class="empty">先选一个说话人</div></div>
@@ -1162,6 +1175,16 @@ body.embed main{padding:10px;gap:10px}
     <button id="eCancel">取消</button>
     <button class="primary" id="eSave">保存</button>
   </div>
+</dialog>
+<dialog id="dlgExprMgr">
+  <div class="dlg-hd"><h3>表情管理</h3><span id="exprMgrWho" style="color:var(--amber);letter-spacing:0;font-size:13px"></span>
+    <span class="spacer"></span><button class="ghost" id="exprMgrX">✕</button></div>
+  <div class="dlg-bd">
+    <div class="hint" style="margin-bottom:8px">改名只改左边选择器里显示的名字，已经写好的拍子和导出的 .md 里的旧表情名不会变。被拍子用着的表情不能删。<br>新增表情仍直接在服务器上加。</div>
+    <div id="exprMgrMsg" class="hint" style="min-height:18px"></div>
+    <div id="exprMgrBody"></div>
+  </div>
+  <div class="dlg-ft"><button id="exprMgrDone">关闭</button></div>
 </dialog>
 <script>
 if (location.search.indexOf('embed=1') >= 0) document.body.classList.add('embed');
@@ -1632,6 +1655,8 @@ function renderExprs(){
   const box = $('otherBox'), setsEl0 = $('sets'), exprsEl = $('exprs');
   const exprHead = sect.querySelector('.colhead');
   const charStyleEl = $('charStyle');
+  const mBtn = $('btnExprMgr');
+  if (mBtn) mBtn.style.display = info.char ? '' : 'none';
 
   // 「其他人」：左栏换成名字输入框，不弹窗
   if (sel.speaker === '__OTHER__'){
@@ -1686,6 +1711,153 @@ function renderExprs(){
     el.appendChild(d);
   });
 }
+
+/* ================= 表情管理：改名 / 删除 ================= */
+function exprApi(op, charId, file, label){
+  return fetch('anka-web/expr?t=' + encodeURIComponent(TOKEN), {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({op:op, charId:charId, file:file, label:label || ''})
+  }).then(function(r){ return r.json(); }).catch(function(err){
+    return {ok:false, error:'连不上：' + ((err && err.message) || err)};
+  });
+}
+function exprUseCount(file){
+  let n = 0;
+  (STATE && STATE.tabs || []).forEach(function(t){
+    (t.chapters || []).forEach(function(c){
+      (c.entries || []).forEach(function(e){
+        if (e && e.imgFile === file) n++;
+      });
+    });
+  });
+  return n;
+}
+function exprByFile(file){
+  let hit = null;
+  (MANIFEST.characters || []).forEach(function(c){
+    (c.sets || []).forEach(function(s){
+      (s.exprs || []).forEach(function(x){ if (x.file === file) hit = x; });
+    });
+  });
+  return hit;
+}
+let exprMgrCharId = null;
+function exprMgrMsg(text, bad){
+  const el = $('exprMgrMsg');
+  if (!el) return;
+  el.textContent = text || '';
+  el.style.color = bad ? 'var(--red)' : 'var(--dim)';
+}
+function renderExprMgr(){
+  const box = $('exprMgrBody');
+  if (!box) return;
+  const c = (MANIFEST.characters || []).find(function(x){ return String(x.id) === String(exprMgrCharId); }) ||
+            (MANIFEST.characters || []).find(function(x){ return x.name === $('exprMgrWho').textContent; });
+  if (!c){ box.innerHTML = '<div class="empty">没找到这个角色</div>'; return; }
+  exprMgrCharId = c.id;
+  box.innerHTML = '';
+  let count = 0;
+  (c.sets || []).forEach(function(s, si){
+    const exs = s.exprs || [];
+    if (!exs.length) return;
+    if ((c.sets || []).length > 1){
+      const h = document.createElement('div');
+      h.className = 'exprm-set';
+      h.textContent = (s.label || ('第' + (si + 1) + '组')) + ' · ' + exs.length + ' 个';
+      box.appendChild(h);
+    }
+    exs.forEach(function(x){
+      count++;
+      const row = document.createElement('div');
+      row.className = 'exprm-row';
+      row.dataset.file = x.file || '';
+      const im = document.createElement('img');
+      im.loading = 'lazy'; im.alt = '';
+      im.src = 'anka-web/img/' + (x.file || '');
+      const inp = document.createElement('input');
+      inp.type = 'text'; inp.value = x.label || ''; inp.maxLength = 40;
+      inp.setAttribute('aria-label', '表情名字');
+      const use = exprUseCount(x.file);
+      const badge = document.createElement('span');
+      badge.className = 'use';
+      badge.textContent = use ? ('被 ' + use + ' 拍用着') : '没拍子用';
+      badge.title = use ? '有拍子还在用这个表情，先去那些拍里改掉再删' : '';
+      const bs = document.createElement('button');
+      bs.type = 'button'; bs.textContent = '保存名字'; bs.dataset.exprAct = 'rename';
+      const bd = document.createElement('button');
+      bd.type = 'button'; bd.className = 'del'; bd.textContent = '删除'; bd.dataset.exprAct = 'del';
+      if (use){ bd.disabled = true; bd.title = '还有 ' + use + ' 拍在用这个表情，先去那些拍里改掉再删'; }
+      row.appendChild(im); row.appendChild(inp); row.appendChild(badge);
+      row.appendChild(bs); row.appendChild(bd);
+      box.appendChild(row);
+    });
+  });
+  if (!count) box.innerHTML = '<div class="empty">这个角色还没有表情</div>';
+}
+async function exprMgrReload(){
+  const r = await fetch('anka-web/manifest?t=' + encodeURIComponent(TOKEN));
+  if (!r.ok) throw new Error('manifest 读不出来（HTTP ' + r.status + '）');
+  MANIFEST = await r.json();
+  const curFile0 = sel.expr ? sel.expr.file : '';
+  sel.expr = curFile0 ? exprByFile(curFile0) : null;
+  renderExprs(); renderComposeHead();
+  renderExprMgr();
+}
+function exprMgrOpen(){
+  const c = speakerInfo().char;
+  if (!c) return status('先选一个角色，再管理表情');
+  exprMgrCharId = c.id;
+  $('exprMgrWho').textContent = c.name || '';
+  exprMgrMsg('');
+  renderExprMgr();
+  $('dlgExprMgr').showModal();
+}
+async function exprMgrAct(act, row){
+  try {
+    const file = row.dataset.file || '';
+    const inp = row.querySelector('input');
+    if (act === 'rename'){
+      const name = (inp.value || '').trim();
+      if (!name){ exprMgrMsg('名字不能空着', true); inp.focus(); return; }
+      if (name.length > 40){ exprMgrMsg('名字最多 40 个字', true); return; }
+      const r = await exprApi('rename', exprMgrCharId, file, name);
+      if (!r || !r.ok){ exprMgrMsg('改不了：' + ((r && r.error) || '未知错误'), true); return; }
+      await exprMgrReload();
+      exprMgrMsg(r.unchanged ? '名字没变' : ('已改名为「' + name + '」'));
+    } else if (act === 'del'){
+      const name = (inp.value || '').trim() || '（无名）';
+      const use = exprUseCount(file);
+      if (use){ exprMgrMsg('还有 ' + use + ' 拍在用这个表情，先去那些拍里改掉再删', true); return; }
+      if (!confirm('从表情列表删掉「' + name + '」？\n\n图片文件会保留；已经写好的拍子不受影响。')) return;
+      const r = await exprApi('delete', exprMgrCharId, file, '');
+      if (!r || !r.ok){
+        exprMgrMsg('删不掉：' + ((r && r.error) || '未知错误'), true);
+        if (r && r.used) renderExprMgr();
+        return;
+      }
+      await exprMgrReload();
+      exprMgrMsg('已删掉「' + name + '」');
+    }
+  } catch(err){
+    exprMgrMsg('操作失败：' + ((err && err.message) || err), true);
+  }
+}
+$('btnExprMgr') && ($('btnExprMgr').onclick = exprMgrOpen);
+$('exprMgrX') && ($('exprMgrX').onclick = function(){ $('dlgExprMgr').close(); });
+$('exprMgrDone') && ($('exprMgrDone').onclick = function(){ $('dlgExprMgr').close(); });
+$('exprMgrBody') && $('exprMgrBody').addEventListener('click', function(ev){
+  const b = ev.target.closest('button[data-expr-act]');
+  if (!b) return;
+  const row = b.closest('.exprm-row');
+  if (row) exprMgrAct(b.dataset.exprAct, row);
+});
+$('exprMgrBody') && $('exprMgrBody').addEventListener('keydown', function(ev){
+  if (ev.key === 'Enter' && ev.target && ev.target.tagName === 'INPUT'){
+    ev.preventDefault();
+    const row = ev.target.closest('.exprm-row');
+    if (row) exprMgrAct('rename', row);
+  }
+});
 
 /* 左栏：只保留「这个角色的默认颜色」——固定色 + 调色盘 */
 const CHAR_COLORS = ['#dbe6f2','#e8b25c','#d97070','#5aa9e6','#5fbf8a','#9a86d6','#f2c64d','#b3a3cf'];
