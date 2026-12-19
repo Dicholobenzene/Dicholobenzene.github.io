@@ -1797,7 +1797,7 @@ function renderExprMgr(){
 async function exprMgrReload(){
   const r = await fetch('anka-web/manifest?t=' + encodeURIComponent(TOKEN));
   if (!r.ok) throw new Error('manifest 读不出来（HTTP ' + r.status + '）');
-  MANIFEST = await r.json();
+  MANIFEST = Object.assign({}, MANIFEST, await r.json());   /* 保留 boot 时合并进来的 title 等字段 */
   const curFile0 = sel.expr ? sel.expr.file : '';
   sel.expr = curFile0 ? exprByFile(curFile0) : null;
   renderExprs(); renderComposeHead();
