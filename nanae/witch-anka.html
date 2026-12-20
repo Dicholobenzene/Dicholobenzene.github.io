@@ -470,7 +470,7 @@ body.browse .entry.banner .bnbox img{border:0;border-radius:0;width:100%;max-wid
 /* 读者端：错误对话弹窗 */
 #dwBody .wcard{margin-bottom:10px}
 #dwBody .whint{color:var(--dim);font-size:12px;text-align:center;padding:14px}
-/* 论破成功全屏拍：人物从右侧约 1/4 屏处滑入居中（走整个时长的前 40%），背景彩色玻璃从右侧约 1/5 处切入居中（走完整 100%）；玻璃停稳后先白闪再放碎裂，全部停稳后 caption/继续 再淡入 */
+/* 论破成功全屏拍：人物从右侧急停到正中（120ms），背景玻璃由锯齿边从右往左揭开并向左滑到正中（520ms）；玻璃停稳后先白闪再放碎裂，全部停稳后 caption/继续 再淡入 */
 .duelbig{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;
          flex-direction:column;background:rgba(6,10,15,.30)}   /* 和选项窗同款：只留一点点暗场，读者页透得过来；要完全清透改 .0 */
 .duelbig.on{display:flex}
@@ -487,20 +487,51 @@ body.browse .entry.banner .bnbox img{border:0;border-radius:0;width:100%;max-wid
 .duelbig .dbctl{position:fixed;left:3vw;bottom:4vh;display:flex;flex-direction:column;align-items:flex-start;gap:12px;z-index:2}   /* caption/继续/重播 收进左下角（m06304） */
 .duelbig .dbctl button{margin-top:0}
 .duelbig .dbctl .vcap{margin-top:0;text-align:left}
-.duelbig img.flyin{opacity:1;animation:dbfly .48s cubic-bezier(.12,.72,.22,1) both;z-index:2}   /* 整个移动 1.2s 的前 40%；人物压在白色闪光之上 */
-.duelbig img.flyinbg{opacity:1;animation:dbflybg 1.2s linear both}   /* 整个 100%：快入，最后 0.3s 慢入并回弹 */
-@keyframes dbfly{from{transform:translateX(25vw)}to{transform:translateX(0)}}      /* 从右侧约 1/4 处出现 */
-@keyframes dbflybg{                                                                /* 从右侧约 1/5 处切入 */
-  0%{transform:translateX(30vw);animation-timing-function:cubic-bezier(.12,.72,.22,.499)}  /* 起点约屏幕 80% 处；缓出到 0.9s 时正好 20vw/s */
-  75%{transform:translateX(2vw);animation-timing-function:linear}                            /* 0.9s：之后 0.3s 以 20vw/s 慢速匀速 */
-  91.67%{transform:translateX(-2vw);animation-timing-function:linear}                      /* 1.1s：越过中心 2vw，回弹同速 */
-  100%{transform:translateX(0)}                                                           /* 最后 0.1s：回到正中心 */
+.duelbig img.flyin{opacity:1;animation:dbfly .12s linear both;z-index:2}   /* cutin 参考：人物向左急停，压在白色闪光之上 */
+.duelbig img.flyinbg{opacity:1;animation:dbflybg .52s linear both}   /* cutin 参考：玻璃花纹从右向左滑到正中（520ms） */
+@keyframes dbfly{                                                                    /* cutin 参考：38→23→12→4→0（0.12s 急停） */
+  0%{transform:translateX(6.51vw)}
+  25%{transform:translateX(3.94vw)}
+  50%{transform:translateX(2.05vw)}
+  75%{transform:translateX(.68vw)}
+  100%{transform:translateX(0)}
 }
+@keyframes dbflybg{                                                                  /* cutin 参考：86→74→…→0（520ms 滑入） */
+  0%{transform:translateX(14.73vw)}
+  5.769%{transform:translateX(12.67vw)}
+  11.538%{transform:translateX(10.79vw)}
+  17.308%{transform:translateX(9.08vw)}
+  23.077%{transform:translateX(7.71vw)}
+  34.615%{transform:translateX(6.34vw)}
+  40.385%{transform:translateX(5.31vw)}
+  46.154%{transform:translateX(4.28vw)}
+  51.923%{transform:translateX(3.25vw)}
+  57.692%{transform:translateX(2.57vw)}
+  63.462%{transform:translateX(1.88vw)}
+  69.231%{transform:translateX(1.2vw)}
+  75%{transform:translateX(.86vw)}
+  80.769%{transform:translateX(.51vw)}
+  86.538%{transform:translateX(.17vw)}
+  100%{transform:translateX(0)}
+}
+.duelbig img.flyout{opacity:1;animation:dbflyout .27s linear both;z-index:2}   /* cutin 参考：人物向左加速退场 */
+@keyframes dbflyout{
+  0%{transform:translateX(-.17vw);opacity:1}
+  11.11%{transform:translateX(-.86vw);opacity:1}
+  22.22%{transform:translateX(-1.88vw);opacity:1}
+  33.33%{transform:translateX(-3.6vw);opacity:1}
+  44.44%{transform:translateX(-5.99vw);opacity:1}
+  55.56%{transform:translateX(-9.25vw);opacity:1}
+  66.67%{transform:translateX(-13.18vw);opacity:.82}
+  88.89%{transform:translateX(-18.15vw);opacity:.49}
+  100%{transform:translateX(-18.15vw);opacity:.49}
+}
+.duelbig .dbgwrap{grid-area:1/1;width:100vw;height:100vh;display:grid;place-items:center}
 /* 背景玻璃上的随机裂纹：用玻璃图本身做 alpha 遮罩，只在不透明处显示；纯白+白色发光 */
 .duelbig .dbgcrack{grid-area:1/1;width:100vw;height:100vh;opacity:0;pointer-events:none;
   -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;
   -webkit-mask-size:contain;mask-size:contain}
-.duelbig .dbgcrack.flyinbg{opacity:1;animation:dbflybg 1.2s linear both,dbgcrackfade .3s linear .9s both}
+.duelbig .dbgcrack.flyinbg{opacity:1;animation:dbflybg .52s linear both,dbgcrackfade .3s linear .22s both}
 @keyframes dbgcrackfade{from{opacity:0}to{opacity:1}}
 .duelbig .dbgcrack svg{display:block;width:100%;height:100%;overflow:visible;
   filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 8px rgba(255,255,255,.85))}
@@ -1037,7 +1068,7 @@ body.embed main{padding:10px;gap:10px}
       <button class="libtab" data-lk="aud">音频</button>
       <button class="libtab" data-lk="bnr" title="横板 banner：自己占一拍，不跟文字同框">Banner</button>
       <button class="libtab" data-lk="duel" title="论破成功时全屏弹出的人物立绘">论破人物</button>
-      <button class="libtab" data-lk="duelbg" title="论破成功时从右侧约 1/5 处切入的背景玻璃层（透明图）">论破背景</button>
+      <button class="libtab" data-lk="duelbg" title="论破成功时从右侧滑入的背景玻璃层（透明图）">论破背景</button>
       <button class="libtab" data-lk="think" title="论破选项窗左边站着的思考立绘">思考</button>
       <span class="spacer"></span>
       <button class="libtab" id="libUp">上传到这里</button>
@@ -4216,7 +4247,7 @@ function duelPreload(){
   const key = urls.join('|');
   if (!key || key === duelPreKey) return;      /* 同一段只排一次队 */
   duelPreKey = key;
-  /* 进「待论破」就随机选好这一局要用的碎裂套并预载；移动段 1.2s 里能基本下完 */
+  /* 进「待论破」就随机选好这一局要用的碎裂套并预载；移动段 520ms 里能基本下完 */
   duelShatterSet = duelShatterPick();
   duelShatterLoad(duelShatterSet);
   const keep = [];                             /* 攒住引用，别让 GC 把刚下好的图回收了 */
@@ -4337,7 +4368,7 @@ async function openWrongDialog(opt){
 const DUEL_SHATTER_SETS = ['S01', 'S02', 'S03', 'S04', 'S05'];
 const DUEL_SHATTER_MS = [477, 70, 70, 56, 56, 49, 49, 56, 56, 63, 70, 84, 630];
 const DUEL_SHATTER_TOTAL_MS = DUEL_SHATTER_MS.reduce(function(a, b){ return a + b; }, 0);
-const DUEL_MOVE_MS = 1200;   /* 整个移动时长；人物只走前 40%（.48s，见 flyin CSS），玻璃条走完整 1.2s */
+const DUEL_MOVE_MS = 520;   /* cutin 参考：玻璃条 520ms 滑到正中；人物在前 120ms 急停 */
 let duelShatterSet = '';
 let duelShatterCache = null;
 function duelShatterPick(){
@@ -4531,11 +4562,41 @@ function duelCrackLayer(bg){
   return el;
 }
 
-/* 选对：人物从右侧约 1/4 处滑入居中（前 40%=0.48s）、背景玻璃从右侧约 1/5 处切入居中（100%=1.2s）；玻璃停稳后先白闪再放碎裂，全部停稳后「继续/重播」才淡入（q3/m05578） */
+/* 选对：按 cutin.html 复刻——人物 120ms 向左急停、背景玻璃 520ms 由锯齿边从右往左揭开并滑入居中；玻璃停稳后先白闪 0.2s 再放碎裂；点继续时人物向左加速退场、玻璃左端被锯齿边擦掉（270ms） */
 let duelFly = 0;   /* 飞入/加载期间：点遮罩不算「继续」，防误触跳过 */
 let duelFlyTimer = 0;
+let duelExitRun = null;
+const DUEL_WIPE_JIT = (function(){
+  let seed = 700, a = [];
+  for (let j = 0; j <= 82; j++){ seed = seed * 16807 % 2147483647; a.push(seed / 2147483647); }
+  return a;
+})();
+/* cutin.html 的玻璃条入场/退场：锯齿边（不是整块硬切），从右往左揭开，退场时从左往右擦掉。 */
+function duelWipePoly(edge){
+  const pts = [];
+  for (let j = 0; j <= 82; j++){
+    const x = (edge + 13 * Math.sin(j * .67) + 24 * Math.sin(j * .27) + DUEL_WIPE_JIT[j] * 8) / 584 * 100;
+    pts.push(x.toFixed(2) + '% ' + (j * 4 / 328 * 100).toFixed(2) + '%');
+  }
+  return 'polygon(120% 0%, ' + pts.join(', ') + ', 120% 100%)';
+}
+function duelWipeIn(el){
+  if (!el || !el.animate) return null;
+  const ts = [0, 30, 60, 90, 120, 180, 210];
+  const es = [435, 262, 153, 62, 8, -45, -100];
+  const k = ts.map(function(t, i){ return {offset: t / 210, clipPath: duelWipePoly(es[i])}; });
+  return el.animate(k, {duration: 210, fill: 'both'});
+}
+function duelWipeOut(el){
+  if (!el || !el.animate) return null;
+  const ts = [0, 30, 60, 90, 120, 150, 180, 240, 270];
+  const es = [-100, -100, -60, 0, 95, 255, 413, 560, 560];
+  const k = ts.map(function(t, i){ return {offset: t / 270, clipPath: duelWipePoly(es[i])}; });
+  return el.animate(k, {duration: 270, fill: 'both'});
+}
 function duelSuccess(){
   clearTimeout(duelFlyTimer);
+  duelExitRun = null;
   const sec = DUEL_CTX && DUEL_CTX.sec;
   const marker = sec && sec.marker;
   const du = marker && marker.duel;
@@ -4547,6 +4608,9 @@ function duelSuccess(){
   let glass = null;
   let crackEl = null;
   let flashEl = null;
+  let charEl = null;
+  let wipeEl = null;
+  let wipeAnim = null;
   const ctl = document.createElement('div');
   ctl.className = 'dbctl late';
   const cap = document.createElement('div');
@@ -4555,7 +4619,7 @@ function duelSuccess(){
   const btn = document.createElement('button');
   btn.className = '';
   btn.textContent = '继续 ▶';
-  btn.onclick = function(ev){ ev.stopPropagation(); if (!duelFly) duelDoneContinue(); };
+  btn.onclick = function(ev){ ev.stopPropagation(); if (!duelFly) duelRequestContinue(); };
   const replay = document.createElement('button');      /* 重播：停稳后可反复重放飞入动画（m06044） */
   replay.className = 'replay';
   replay.textContent = '↺ 重播';
@@ -4608,6 +4672,8 @@ function duelSuccess(){
   const fly = function(){
     if (!parts.length) return;
     clearTimeout(duelFlyTimer);
+    if (wipeAnim){ wipeAnim.cancel(); wipeAnim = null; }
+    if (charEl) charEl.classList.remove('flyout');
     duelFly = 1;
     ctl.classList.remove('show');
     parts.forEach(function(p){ p.el.classList.remove(p.anim); });
@@ -4616,6 +4682,7 @@ function duelSuccess(){
     void inner.offsetWidth;                              /* 强制回流，动画才会从头重放 */
     parts.forEach(function(p){ p.el.classList.add(p.anim); });
     if (crackEl) crackEl.classList.add('flyinbg');
+    wipeAnim = duelWipeIn(wipeEl);
     let glassStarted = false;
     const begin = function(){
       if (glassStarted) return;
@@ -4625,7 +4692,7 @@ function duelSuccess(){
     };
     const bgPart = parts.find(function(p){ return p.isBg; });
     if (bgPart) bgPart.el.addEventListener('animationend', begin, {once: true});
-    /* 玻璃条走完整段（1.2s）；它停下后先闪 0.2s 白光，再放碎裂。没有玻璃条时也按同一个总时长。 */
+    /* cutin 参考：玻璃条 520ms 滑到正中；它停下后先闪 0.2s 白光，再放碎裂。没有玻璃条时也按同一个总时长。 */
     duelFlyTimer = setTimeout(begin, DUEL_MOVE_MS);
   };
   replay.onclick = function(ev){ ev.stopPropagation(); if (!duelFly) fly(); };
@@ -4633,16 +4700,20 @@ function duelSuccess(){
     const box = document.createElement('div');
     box.className = 'dbstage';
     if (bg){
+      wipeEl = document.createElement('div');
+      wipeEl.className = 'dbgwrap';
       const gi = document.createElement('img');
       gi.alt = ''; gi.className = 'dbglayer';
-      box.appendChild(gi);            /* 背景垫底，后插的人物图压在它上面 */
+      wipeEl.appendChild(gi);         /* 背景垫底，后插的人物图压在它上面 */
       parts.push({el: gi, anim: 'flyinbg', src: duelUrl(bg, 'bg'), isBg: 1});
       crackEl = duelCrackLayer(bg);
-      box.appendChild(crackEl);      /* 随机裂纹盖在玻璃上，仍在人物下面 */
+      wipeEl.appendChild(crackEl);   /* 随机裂纹盖在玻璃上，仍在人物下面 */
+      box.appendChild(wipeEl);       /* 玻璃与裂纹共用锯齿擦除的裁切层 */
     }
     if (img){
       const ci = document.createElement('img');
       ci.alt = '论破成功'; ci.className = 'dbglayer';
+      charEl = ci;
       box.appendChild(ci);
       parts.push({el: ci, anim: 'flyin', src: duelUrl(img), isBg: 0});
     }
@@ -4660,6 +4731,20 @@ function duelSuccess(){
     const hdr = document.querySelector('header');
     if (hdr) flashEl.style.top = Math.max(0, Math.round(hdr.getBoundingClientRect().bottom)) + 'px';
     inner.appendChild(flashEl);
+    /* cutin 参考退场：人物向左加速滑出并降至 49% 透明；玻璃条左端先被锯齿边擦掉，270ms 后关闭。 */
+    duelExitRun = function(){
+      if (duelFly) return;
+      duelFly = 1;
+      ctl.classList.remove('show');
+      clearTimeout(duelFlyTimer);
+      if (wipeAnim) wipeAnim.cancel();
+      wipeAnim = duelWipeOut(wipeEl);
+      if (charEl){
+        charEl.classList.remove('flyin');
+        charEl.classList.add('flyout');
+      }
+      duelFlyTimer = setTimeout(function(){ duelDoneContinue(); }, 270);
+    };
     duelFly = 1;
     const failAll = function(){
       dead = 1;
@@ -4711,8 +4796,19 @@ function duelSuccess(){
   }
   $('duelBig').classList.add('on');
 }
+function duelRequestContinue(){
+  if (duelFly) return;
+  if (duelExitRun){
+    const run = duelExitRun;
+    duelExitRun = null;
+    run();
+    return;
+  }
+  duelDoneContinue();
+}
 function duelDoneContinue(){
   const ctx = DUEL_CTX;
+  duelExitRun = null;
   clearTimeout(duelFlyTimer);
   duelFly = 0;
   duelShatterSet = '';
@@ -4919,7 +5015,7 @@ function renderDuelPanel(){
     body.appendChild(imgRow);
   } else {
     const du = sec.marker.duel = sec.marker.duel || {};
-    imgRow.innerHTML = '<h3>本小节论破图（论破成功时全屏弹出：人物从右侧约 1/4 处滑入居中，背景玻璃从右侧约 1/5 处切入居中，可以只配人物；思考图站在选项窗左边）</h3>';
+    imgRow.innerHTML = '<h3>本小节论破图（论破成功时全屏弹出：人物从右侧滑入急停，背景玻璃从右往左滑入，可以只配人物；思考图站在选项窗左边）</h3>';
     const setRow = document.createElement('div');
     setRow.className = 'dimgrow';
     const setBtn = document.createElement('button');
@@ -5218,7 +5314,7 @@ if ($('doClose')) $('doClose').onclick = function(){ $('dlgOpts').close(); };
 if ($('doClose2')) $('doClose2').onclick = function(){ $('dlgOpts').close(); };
 if ($('dwClose')) $('dwClose').onclick = function(){ $('dlgWrong').close(); };
 if ($('dwOK')) $('dwOK').onclick = function(){ $('dlgWrong').close(); };
-if ($('duelBig')) $('duelBig').onclick = function(){ if (!duelFly) duelDoneContinue(); };
+if ($('duelBig')) $('duelBig').onclick = function(){ if (!duelFly) duelRequestContinue(); };
 
 /* 输入框下面那一排 banner 缩略图（编辑弹窗也用） */
 function bnrThumbsHtml(list){
@@ -5295,7 +5391,7 @@ function libItemHtml(kind, it, i){
       '</div>';
   }
   if (kind === 'duelbg'){
-    // 论破背景：透明彩色玻璃，叠在人物后面从右侧约 1/5 处切入
+    // 论破背景：透明彩色玻璃，叠在人物后面从右往左滑入
     return '<div class="libit">' +
       '<div class="pic wide" data-lpu="' + i + '" title="点一下设为论破背景"><img loading="lazy" src="' +
         LIB_THUMB.duelbg + encodeURIComponent(it.src) + '" onerror="this.onerror=null;this.src=\'' +
@@ -5344,9 +5440,9 @@ function libRender(){
     : libKind === 'aud'
     ? '传进来的音频都会留在这里，写的时候点一下就挂到当前这一拍。'
     : libKind === 'duel'
-    ? '论破人物：审问小节论破成功时从右侧约 1/4 处滑入居中的那张立绘，在「论破设置」面板里挑。'
+    ? '论破人物：审问小节论破成功时从右侧滑入急停的那张立绘，在「论破设置」面板里挑。'
     : libKind === 'duelbg'
-    ? '论破背景：论破成功时垫在人物后面、从右侧约 1/5 处切入的背景玻璃层（透明图），在「论破设置」面板里挑。'
+    ? '论破背景：论破成功时垫在人物后面、从右往左滑入的背景玻璃层（透明图），在「论破设置」面板里挑。'
     : libKind === 'think'
     ? '思考图：读者点着重字发起论破时，选项窗左边站着的那张立绘，在「论破设置」面板里挑。'
     : '横板 banner：点「单独成拍」它自己占一拍，不跟文字同框。';
