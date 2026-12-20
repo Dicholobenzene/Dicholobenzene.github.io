@@ -4315,9 +4315,10 @@ async function openWrongDialog(opt){
   }
   $('dlgWrong').showModal();
 }
-/* 论破成功后的屏幕玻璃碎裂：5 套、每套 13 帧（在素材包 manifest 时间表上整体放慢 1.4 倍）。 */
+/* 论破成功后的屏幕玻璃碎裂：5 套、每套 13 帧（在素材包 manifest 时间表上整体放慢 1.4 倍；首帧另加 400ms）。 */
 const DUEL_SHATTER_SETS = ['S01', 'S02', 'S03', 'S04', 'S05'];
-const DUEL_SHATTER_MS = [77, 70, 70, 56, 56, 49, 49, 56, 56, 63, 70, 84, 630];
+const DUEL_SHATTER_MS = [477, 70, 70, 56, 56, 49, 49, 56, 56, 63, 70, 84, 630];
+const DUEL_SHATTER_LEAD_MS = 300;   /* 人物 1.5s 飞入；提前 300ms 开始碎裂 */
 let duelShatterSet = '';
 let duelShatterCache = null;
 function duelShatterPick(){
@@ -4366,7 +4367,7 @@ function duelSuccess(){
   replay.className = 'replay';
   replay.textContent = '↺ 重播';
   const showLate = function(){ duelFly = 0; ctl.classList.add('show'); };
-  /* 等人物落位后放碎裂：13 帧按时间表走（约 1.39s），最后 630ms 余尘结束后才露按钮。 */
+  /* 人物即将落位时放碎裂（提前 300ms）：13 帧按时间表走（约 1.79s，首帧多停 0.4s），最后 630ms 余尘结束后才露按钮。 */
   const startGlass = function(){
     if (!glass){ showLate(); return; }
     const sh = duelShatterLoad(duelShatterSet || (duelShatterSet = duelShatterPick()));
@@ -4406,15 +4407,18 @@ function duelSuccess(){
     parts.forEach(function(p){ p.el.classList.remove(p.anim); });
     void inner.offsetWidth;                              /* 强制回流，动画才会从头重放 */
     parts.forEach(function(p){ p.el.classList.add(p.anim); });
-    let done = false;
-    const fin = function(){
-      if (done) return;
-      done = true;
+    let glassStarted = false;
+    const begin = function(){
+      if (glassStarted) return;
+      glassStarted = true;
       clearTimeout(duelFlyTimer);
       startGlass();
     };
-    parts[parts.length - 1].el.addEventListener('animationend', fin, {once: true});  /* 人物 1.5s 比背景 1s 晚落位 */
-    duelFlyTimer = setTimeout(fin, 2200);   /* 后台标签页里动画事件可能被冻结，兜底 */
+    const lastPart = parts[parts.length - 1];
+    const lastMs = lastPart.anim === 'flyin' ? 1500 : 1000;   /* 人物 1.5s、背景 1s */
+    /* 不等落位后的 animationend：提前一点开始，人物还没完全停稳时第一帧已经出来。 */
+    duelFlyTimer = setTimeout(begin, Math.max(0, lastMs - DUEL_SHATTER_LEAD_MS));
+    lastPart.el.addEventListener('animationend', begin, {once: true});
   };
   replay.onclick = function(ev){ ev.stopPropagation(); if (!duelFly) fly(); };
   if (img || bg){
@@ -4453,14 +4457,27 @@ function duelSuccess(){
     };
     let dead = 0;
     let left = parts.length;
+    let partsReady = false;
+    let shatterReady = false;
+    let flying = false;
+    const sh = duelShatterLoad(duelShatterSet || (duelShatterSet = duelShatterPick()));
+    const maybeFly = function(){
+      if (dead || flying || !partsReady || !shatterReady) return;
+      flying = true;
+      fly();
+    };
+    sh.ready.then(function(){ shatterReady = true; maybeFly(); });
     parts.forEach(function(p){
-      p.el.onload = function(){ if (dead) return; p.el.onload = p.el.onerror = null; if (--left <= 0) fly(); };
+      p.el.onload = function(){ if (dead) return; p.el.onload = p.el.onerror = null; if (--left <= 0){ partsReady = true; maybeFly(); } };
       p.el.onerror = function(){
         if (dead) return;
         p.el.onload = p.el.onerror = null; p.el.remove();
         const i = parts.indexOf(p); if (i >= 0) parts.splice(i, 1);
         if (!p.isBg){ failAll(); return; }   /* 人物挂了这拍就塌了，背景挂了还能只剩人物 */
-        if (--left <= 0){ parts.length ? fly() : failAll(); }
+        if (--left <= 0){
+          if (parts.length){ partsReady = true; maybeFly(); }
+          else failAll();
+        }
       };
     });
     parts.forEach(function(p){
