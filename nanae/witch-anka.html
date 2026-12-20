@@ -501,7 +501,7 @@ body.browse .entry.banner .bnbox img{border:0;border-radius:0;width:100%;max-wid
 @keyframes dbgcrackfade{from{opacity:0}to{opacity:1}}
 .duelbig .dbgcrack svg{display:block;width:100%;height:100%;overflow:visible;
   filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 8px rgba(255,255,255,.85))}
-.duelbig .dbgcrack path{fill:none;stroke:#fff;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.duelbig .dbgcrack path{fill:#fff;stroke:none}
 .duelbig .late{opacity:0;transform:translateY(10px);transition:opacity .5s ease,transform .5s ease}
 .duelbig .late.show{opacity:1;transform:none}
 /* 论破飞入不跟系统「减少动画」降级：用户 2026-12-18 确认，开着减弱动态效果也照常播完整时长（此处原有 .01s 的 media 规则，已删） */
@@ -4356,7 +4356,7 @@ function duelShatterLoad(set){
   return duelShatterCache;
 }
 
-/* 背景玻璃裂纹：生成随机放射裂纹的 SVG。父层用玻璃图做 alpha 遮罩，所以只会在不透明处显示。 */
+/* 背景玻璃裂纹：生成随机裂纹网的 SVG（尖端收束的白色三角楔子）。父层用玻璃图做 alpha 遮罩，只在不透明处显示。 */
 function duelCrackLayer(bg){
   const el = document.createElement('div');
   el.className = 'dbgcrack';
@@ -4370,9 +4370,7 @@ function duelCrackLayer(bg){
   svg.setAttribute('aria-hidden', 'true');
   const strokes = [];
   const addStroke = function(pts, w){
-    let d = 'M' + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1);
-    for (let i = 1; i < pts.length; i++) d += 'L' + pts[i][0].toFixed(1) + ' ' + pts[i][1].toFixed(1);
-    strokes.push({d: d, w: w});
+    if (pts.length > 1) strokes.push({pts: pts, w: w});
   };
   /* 随机折线裂纹：粗细随机，每个分叉也单独随机。 */
   const grow = function(x, y, ang, len, w, depth){
@@ -4400,7 +4398,7 @@ function duelCrackLayer(bg){
     const rays = [];
     for (let i = 0; i < nr; i++){
       const a = Math.random() * Math.PI * 2;
-      const w = 1.0 + Math.random() * 3.2;
+      const w = 4.0 + Math.random() * 9.0;
       let x = wx, y = wy, ang = a;
       const length = 110 + Math.random() * 380;
       const pts = [[x, y]];
@@ -4424,7 +4422,7 @@ function duelCrackLayer(bg){
         const pb = B[Math.min(B.length - 1, Math.round(frac * (B.length - 1)))];
         const mx = (pa[0] + pb[0]) / 2 + (Math.random() - 0.5) * 26;
         const my = (pa[1] + pb[1]) / 2 + (Math.random() - 0.5) * 26;
-        addStroke([pa, [mx, my], pb], 0.7 + Math.random() * 1.8);
+        addStroke([pa, [mx, my], pb], 1.6 + Math.random() * 3.6);
       }
     }
     for (let i = 0; i < rays.length; i++){
@@ -4432,7 +4430,7 @@ function duelCrackLayer(bg){
         const pts = rays[i].pts;
         const j = 1 + Math.floor(Math.random() * (pts.length - 1));
         grow(pts[j][0], pts[j][1], Math.random() * Math.PI * 2,
-             90 + Math.random() * 240, 0.6 + Math.random() * 1.5, 0);
+             90 + Math.random() * 240, 1.6 + Math.random() * 3.6, 0);
       }
     }
   }
@@ -4445,17 +4443,37 @@ function duelCrackLayer(bg){
     const nr = 3 + Math.floor(Math.random() * 4);
     for (let i = 0; i < nr; i++){
       grow(lx, ly, Math.random() * Math.PI * 2, 200 + Math.random() * 600,
-           1.2 + Math.random() * 2.8, 1);
+           3.2 + Math.random() * 7.5, 1);
     }
   }
   for (let i = 0; i < 6; i++){
     grow(Math.random() * 1920, Math.random() * 1080, Math.random() * Math.PI * 2,
-         240 + Math.random() * 520, 0.8 + Math.random() * 2.2, 1);
+         240 + Math.random() * 520, 1.8 + Math.random() * 4.8, 1);
   }
+  /* 把裂纹中心线变成根部 w 宽、末端收成一点的多边形楔子（很尖的细长三角形，不是描边线）。 */
+  const taperD = function(pts, w){
+    const n = pts.length;
+    const L = [], R = [];
+    for (let i = 0; i < n; i++){
+      const p = pts[i];
+      const prev = pts[i - 1] || p;
+      const next = pts[i + 1] || p;
+      const dx = next[0] - prev[0], dy = next[1] - prev[1];
+      const len = Math.sqrt(dx * dx + dy * dy) || 1;
+      const nx = -dy / len, ny = dx / len;
+      const half = w * 0.5 * Math.pow(1 - i / (n - 1), 0.85);
+      L.push([p[0] + nx * half, p[1] + ny * half]);
+      R.push([p[0] - nx * half, p[1] - ny * half]);
+    }
+    let d = 'M' + L[0][0].toFixed(1) + ' ' + L[0][1].toFixed(1);
+    for (let i = 1; i < n; i++) d += 'L' + L[i][0].toFixed(1) + ' ' + L[i][1].toFixed(1);
+    for (let i = n - 2; i >= 0; i--) d += 'L' + R[i][0].toFixed(1) + ' ' + R[i][1].toFixed(1);
+    return d + 'Z';
+  };
   for (let i = 0; i < strokes.length; i++){
+    const st = strokes[i];
     const p = document.createElementNS(NS, 'path');
-    p.setAttribute('d', strokes[i].d);
-    p.style.strokeWidth = strokes[i].w.toFixed(1) + 'px';
+    p.setAttribute('d', taperD(st.pts, st.w));
     svg.appendChild(p);
   }
   el.appendChild(svg);
