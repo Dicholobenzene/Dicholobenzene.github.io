@@ -4390,15 +4390,15 @@ function duelCrackLayer(bg){
   };
 
   /* 1–2 处「裂网」：不规则角度的放射裂纹 + 两圈不连贯的网线，局部更密 */
-  const webs = 1 + Math.floor(Math.random() * 2);
+  const webs = 2 + Math.floor(Math.random() * 2);
   for (let c = 0; c < webs; c++){
-    const wx = 360 + Math.random() * 1200;
-    const wy = 220 + Math.random() * 640;
-    const nr = 7 + Math.floor(Math.random() * 6);
+    const wx = 440 + Math.random() * 1040;
+    const wy = 250 + Math.random() * 600;
+    const nr = 11 + Math.floor(Math.random() * 8);
     const rays = [];
     for (let i = 0; i < nr; i++){
       const a = Math.random() * Math.PI * 2;
-      const w = 4.0 + Math.random() * 9.0;
+      const w = 7.0 + Math.random() * 15.0;
       let x = wx, y = wy, ang = a;
       const length = 110 + Math.random() * 380;
       const pts = [[x, y]];
@@ -4413,42 +4413,44 @@ function duelCrackLayer(bg){
       rays.push({a: a, pts: pts});
     }
     rays.sort(function(p, q){ return p.a - q.a; });
-    for (let ring = 0; ring < 2; ring++){
-      const frac = ring === 0 ? 0.32 + Math.random() * 0.16 : 0.64 + Math.random() * 0.2;
+    for (let ring = 0; ring < 3; ring++){
+      const frac = ring === 0 ? 0.28 + Math.random() * 0.16
+                 : ring === 1 ? 0.5 + Math.random() * 0.18
+                 : 0.72 + Math.random() * 0.2;
       for (let i = 0; i < rays.length; i++){
-        if (Math.random() < 0.16) continue;             /* 网线留几处缺口，别画成规整圆环 */
+        if (Math.random() < 0.08) continue;             /* 网线留几处缺口，别画成规整圆环 */
         const A = rays[i].pts, B = rays[(i + 1) % rays.length].pts;
         const pa = A[Math.min(A.length - 1, Math.round(frac * (A.length - 1)))];
         const pb = B[Math.min(B.length - 1, Math.round(frac * (B.length - 1)))];
         const mx = (pa[0] + pb[0]) / 2 + (Math.random() - 0.5) * 26;
         const my = (pa[1] + pb[1]) / 2 + (Math.random() - 0.5) * 26;
-        addStroke([pa, [mx, my], pb], 1.6 + Math.random() * 3.6);
+        addStroke([pa, [mx, my], pb], 2.8 + Math.random() * 5.6);
       }
     }
     for (let i = 0; i < rays.length; i++){
-      if (Math.random() < 0.3){
+      if (Math.random() < 0.45){
         const pts = rays[i].pts;
         const j = 1 + Math.floor(Math.random() * (pts.length - 1));
         grow(pts[j][0], pts[j][1], Math.random() * Math.PI * 2,
-             90 + Math.random() * 240, 1.6 + Math.random() * 3.6, 0);
+             90 + Math.random() * 240, 2.4 + Math.random() * 5.2, 0);
       }
     }
   }
 
-  /* 2–3 个松散裂源，再补几条随机游走的长裂纹，别所有线都从一个点放射 */
-  const loose = 2 + Math.floor(Math.random() * 2);
+  /* 4–5 个松散裂源，再补 12 条随机游走的长裂纹，别所有线都从一个点放射 */
+  const loose = 4 + Math.floor(Math.random() * 2);
   for (let c = 0; c < loose; c++){
-    const lx = 260 + Math.random() * 1400;
-    const ly = 180 + Math.random() * 760;
-    const nr = 3 + Math.floor(Math.random() * 4);
+    const lx = 420 + Math.random() * 1080;
+    const ly = 240 + Math.random() * 620;
+    const nr = 4 + Math.floor(Math.random() * 4);
     for (let i = 0; i < nr; i++){
       grow(lx, ly, Math.random() * Math.PI * 2, 200 + Math.random() * 600,
-           3.2 + Math.random() * 7.5, 1);
+           6.0 + Math.random() * 14.0, 1);
     }
   }
-  for (let i = 0; i < 6; i++){
-    grow(Math.random() * 1920, Math.random() * 1080, Math.random() * Math.PI * 2,
-         240 + Math.random() * 520, 1.8 + Math.random() * 4.8, 1);
+  for (let i = 0; i < 12; i++){
+    grow(420 + Math.random() * 1080, 240 + Math.random() * 620, Math.random() * Math.PI * 2,
+         240 + Math.random() * 520, 3.0 + Math.random() * 8.0, 1);
   }
   /* 把裂纹中心线变成根部 w 宽、末端收成一点的多边形楔子（很尖的细长三角形，不是描边线）。 */
   const taperD = function(pts, w){
@@ -4461,7 +4463,7 @@ function duelCrackLayer(bg){
       const dx = next[0] - prev[0], dy = next[1] - prev[1];
       const len = Math.sqrt(dx * dx + dy * dy) || 1;
       const nx = -dy / len, ny = dx / len;
-      const half = w * 0.5 * Math.pow(1 - i / (n - 1), 0.85);
+      const half = w * 0.5 * Math.pow(1 - i / (n - 1), 0.7);
       L.push([p[0] + nx * half, p[1] + ny * half]);
       R.push([p[0] - nx * half, p[1] - ny * half]);
     }
