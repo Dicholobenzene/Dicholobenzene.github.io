@@ -470,7 +470,7 @@ body.browse .entry.banner .bnbox img{border:0;border-radius:0;width:100%;max-wid
 /* 读者端：错误对话弹窗 */
 #dwBody .wcard{margin-bottom:10px}
 #dwBody .whint{color:var(--dim);font-size:12px;text-align:center;padding:14px}
-/* 论破成功全屏拍：人物从右侧约 1/4 屏处滑入居中（走整个时长的前 40%），背景彩色玻璃从右侧约 1/5 处切入居中（走完整 100%）；玻璃停稳后放碎裂，全部停稳后 caption/继续 再淡入 */
+/* 论破成功全屏拍：人物从右侧约 1/4 屏处滑入居中（走整个时长的前 40%），背景彩色玻璃从右侧约 1/5 处切入居中（走完整 100%）；玻璃停稳后先白闪再放碎裂，全部停稳后 caption/继续 再淡入 */
 .duelbig{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;
          flex-direction:column;background:rgba(6,10,15,.30)}   /* 和选项窗同款：只留一点点暗场，读者页透得过来；要完全清透改 .0 */
 .duelbig.on{display:flex}
@@ -481,10 +481,13 @@ body.browse .entry.banner .bnbox img{border:0;border-radius:0;width:100%;max-wid
 .duelbig .dbstage img.dbglass{position:relative;z-index:5;opacity:0;pointer-events:none}
 .duelbig .dbstage img.dbglass.on{opacity:.3;animation:dbglassfade 1.786s linear both}
 @keyframes dbglassfade{from{opacity:.3}to{opacity:.75}}
+.duelbig .dbflash{position:fixed;left:0;right:0;top:0;bottom:0;background:#fff;opacity:0;display:none;pointer-events:none;z-index:1}
+.duelbig .dbflash.on{display:block;animation:dbflash .1s linear both}
+@keyframes dbflash{0%{opacity:0}30%{opacity:1}100%{opacity:0}}
 .duelbig .dbctl{position:fixed;left:3vw;bottom:4vh;display:flex;flex-direction:column;align-items:flex-start;gap:12px;z-index:2}   /* caption/继续/重播 收进左下角（m06304） */
 .duelbig .dbctl button{margin-top:0}
 .duelbig .dbctl .vcap{margin-top:0;text-align:left}
-.duelbig img.flyin{opacity:1;animation:dbfly .48s cubic-bezier(.12,.72,.22,1) both}   /* 整个移动 1.2s 的前 40% */
+.duelbig img.flyin{opacity:1;animation:dbfly .48s cubic-bezier(.12,.72,.22,1) both;z-index:2}   /* 整个移动 1.2s 的前 40%；人物压在白色闪光之上 */
 .duelbig img.flyinbg{opacity:1;animation:dbflybg 1.2s linear both}   /* 整个 100%：快入，最后 0.3s 慢入并回弹 */
 @keyframes dbfly{from{transform:translateX(25vw)}to{transform:translateX(0)}}      /* 从右侧约 1/4 处出现 */
 @keyframes dbflybg{                                                                /* 从右侧约 1/5 处切入 */
@@ -4528,7 +4531,7 @@ function duelCrackLayer(bg){
   return el;
 }
 
-/* 选对：人物从右侧约 1/4 处滑入居中（前 40%=0.48s）、背景玻璃从右侧约 1/5 处切入居中（100%=1.2s）；玻璃停稳后放碎裂，全部停稳后「继续/重播」才淡入（q3/m05578） */
+/* 选对：人物从右侧约 1/4 处滑入居中（前 40%=0.48s）、背景玻璃从右侧约 1/5 处切入居中（100%=1.2s）；玻璃停稳后先白闪再放碎裂，全部停稳后「继续/重播」才淡入（q3/m05578） */
 let duelFly = 0;   /* 飞入/加载期间：点遮罩不算「继续」，防误触跳过 */
 let duelFlyTimer = 0;
 function duelSuccess(){
@@ -4543,6 +4546,7 @@ function duelSuccess(){
   const parts = [];
   let glass = null;
   let crackEl = null;
+  let flashEl = null;
   const ctl = document.createElement('div');
   ctl.className = 'dbctl late';
   const cap = document.createElement('div');
@@ -4556,7 +4560,7 @@ function duelSuccess(){
   replay.className = 'replay';
   replay.textContent = '↺ 重播';
   const showLate = function(){ duelFly = 0; ctl.classList.add('show'); };
-  /* 玻璃条停稳后再放碎裂：13 帧按时间表走（约 1.79s，首帧多停 0.4s），透明从 30% 逐渐涨到 75%，最后 630ms 余尘结束后才露按钮。 */
+  /* 玻璃条停稳后先闪 0.1s 白光，再放碎裂：13 帧按时间表走（约 1.79s，首帧多停 0.4s），透明从 30% 逐渐涨到 75%，最后 630ms 余尘结束后才露按钮。 */
   const startGlass = function(){
     if (!glass){ showLate(); return; }
     const sh = duelShatterLoad(duelShatterSet || (duelShatterSet = duelShatterPick()));
@@ -4589,6 +4593,18 @@ function duelSuccess(){
     sh.ready.then(go);
     duelFlyTimer = setTimeout(go, 1800);   /* decode 迟迟不结束也不卡住按钮 */
   };
+  /* 落位后的白闪：只在导航栏以下闪，在人物立绘下层；约 0.1s 后开始碎裂。 */
+  const startFlash = function(){
+    if (!flashEl){ startGlass(); return; }
+    flashEl.classList.remove('on');
+    void flashEl.offsetWidth;
+    flashEl.classList.add('on');
+    clearTimeout(duelFlyTimer);
+    duelFlyTimer = setTimeout(function(){
+      flashEl.classList.remove('on');
+      startGlass();
+    }, 100);
+  };
   const fly = function(){
     if (!parts.length) return;
     clearTimeout(duelFlyTimer);
@@ -4596,6 +4612,7 @@ function duelSuccess(){
     ctl.classList.remove('show');
     parts.forEach(function(p){ p.el.classList.remove(p.anim); });
     if (crackEl) crackEl.classList.remove('flyinbg');
+    if (flashEl) flashEl.classList.remove('on');
     void inner.offsetWidth;                              /* 强制回流，动画才会从头重放 */
     parts.forEach(function(p){ p.el.classList.add(p.anim); });
     if (crackEl) crackEl.classList.add('flyinbg');
@@ -4604,11 +4621,11 @@ function duelSuccess(){
       if (glassStarted) return;
       glassStarted = true;
       clearTimeout(duelFlyTimer);
-      startGlass();
+      startFlash();
     };
     const bgPart = parts.find(function(p){ return p.isBg; });
     if (bgPart) bgPart.el.addEventListener('animationend', begin, {once: true});
-    /* 玻璃条走完整段（1.2s）；它停下之后再放碎裂。没有玻璃条时也按同一个总时长。 */
+    /* 玻璃条走完整段（1.2s）；它停下后先闪 0.1s 白光，再放碎裂。没有玻璃条时也按同一个总时长。 */
     duelFlyTimer = setTimeout(begin, DUEL_MOVE_MS);
   };
   replay.onclick = function(ev){ ev.stopPropagation(); if (!duelFly) fly(); };
@@ -4638,6 +4655,11 @@ function duelSuccess(){
     ctl.appendChild(btn);
     ctl.appendChild(replay);
     inner.appendChild(ctl);
+    flashEl = document.createElement('div');
+    flashEl.className = 'dbflash';
+    const hdr = document.querySelector('header');
+    if (hdr) flashEl.style.top = Math.max(0, Math.round(hdr.getBoundingClientRect().bottom)) + 'px';
+    inner.appendChild(flashEl);
     duelFly = 1;
     const failAll = function(){
       dead = 1;
