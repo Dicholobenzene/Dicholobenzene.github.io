@@ -499,9 +499,9 @@ body.browse .entry.banner .bnbox img{border:0;border-radius:0;width:100%;max-wid
   -webkit-mask-size:contain;mask-size:contain}
 .duelbig .dbgcrack.flyinbg{opacity:1;animation:dbflybg 1.2s linear both,dbgcrackfade .3s linear .9s both}
 @keyframes dbgcrackfade{from{opacity:0}to{opacity:1}}
-.duelbig .dbgcrack svg{display:block;width:100%;height:100%;overflow:visible}
-.duelbig .dbgcrack path{fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;
-  vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 8px rgba(255,255,255,.85))}
+.duelbig .dbgcrack svg{display:block;width:100%;height:100%;overflow:visible;
+  filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 8px rgba(255,255,255,.85))}
+.duelbig .dbgcrack path{fill:none;stroke:#fff;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .duelbig .late{opacity:0;transform:translateY(10px);transition:opacity .5s ease,transform .5s ease}
 .duelbig .late.show{opacity:1;transform:none}
 /* 论破飞入不跟系统「减少动画」降级：用户 2026-12-18 确认，开着减弱动态效果也照常播完整时长（此处原有 .01s 的 media 规则，已删） */
@@ -4368,54 +4368,96 @@ function duelCrackLayer(bg){
   svg.setAttribute('viewBox', '0 0 1920 1080');
   svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
   svg.setAttribute('aria-hidden', 'true');
-  const cx = 960 + (Math.random() * 2 - 1) * 300;
-  const cy = 540 + (Math.random() * 2 - 1) * 220;
-  const rays = 12 + Math.floor(Math.random() * 7);
-  const d = [];
-  for (let i = 0; i < rays; i++){
-    let ang = (i + Math.random() * 0.9) / rays * Math.PI * 2;
-    let x = cx, y = cy;
-    d.push('M' + x.toFixed(1) + ' ' + y.toFixed(1));
-    const segs = 4 + Math.floor(Math.random() * 5);
-    const step = 140 + Math.random() * 190;
-    for (let k = 0; k < segs; k++){
-      ang += (Math.random() - 0.5) * 0.55;
-      const len = step * (0.55 + Math.random() * 0.7);
-      x += Math.cos(ang) * len;
-      y += Math.sin(ang) * len;
-      d.push('L' + x.toFixed(1) + ' ' + y.toFixed(1));
-      if (k < segs - 1 && Math.random() < 0.65){
-        const ba = ang + (Math.random() < 0.5 ? -1 : 1) * (0.45 + Math.random() * 0.5);
-        const bl = len * (0.3 + Math.random() * 0.5);
-        const bx = x + Math.cos(ba) * bl;
-        const by = y + Math.sin(ba) * bl;
-        d.push('M' + x.toFixed(1) + ' ' + y.toFixed(1) + 'L' + bx.toFixed(1) + ' ' + by.toFixed(1));
-        if (Math.random() < 0.35){
-          const ba2 = ba + (Math.random() < 0.5 ? -1 : 1) * (0.35 + Math.random() * 0.45);
-          const bl2 = bl * (0.35 + Math.random() * 0.4);
-          d.push('M' + bx.toFixed(1) + ' ' + by.toFixed(1) +
-                 'L' + (bx + Math.cos(ba2) * bl2).toFixed(1) + ' ' + (by + Math.sin(ba2) * bl2).toFixed(1));
-        }
-        d.push('M' + x.toFixed(1) + ' ' + y.toFixed(1));
+  const strokes = [];
+  const addStroke = function(pts, w){
+    let d = 'M' + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1);
+    for (let i = 1; i < pts.length; i++) d += 'L' + pts[i][0].toFixed(1) + ' ' + pts[i][1].toFixed(1);
+    strokes.push({d: d, w: w});
+  };
+  /* 随机折线裂纹：粗细随机，每个分叉也单独随机。 */
+  const grow = function(x, y, ang, len, w, depth){
+    const pts = [[x, y]];
+    const n = 3 + Math.floor(Math.random() * 4);
+    for (let k = 0; k < n; k++){
+      ang += (Math.random() - 0.5) * 0.75;
+      const l = len * (0.16 + Math.random() * 0.28);
+      x += Math.cos(ang) * l; y += Math.sin(ang) * l;
+      pts.push([x, y]);
+      if (depth > 0 && Math.random() < 0.45){
+        grow(x, y, ang + (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.6),
+             len * (0.45 + Math.random() * 0.25), w * (0.5 + Math.random() * 0.35), depth - 1);
+      }
+    }
+    addStroke(pts, w);
+  };
+
+  /* 1–2 处「裂网」：不规则角度的放射裂纹 + 两圈不连贯的网线，局部更密 */
+  const webs = 1 + Math.floor(Math.random() * 2);
+  for (let c = 0; c < webs; c++){
+    const wx = 360 + Math.random() * 1200;
+    const wy = 220 + Math.random() * 640;
+    const nr = 7 + Math.floor(Math.random() * 6);
+    const rays = [];
+    for (let i = 0; i < nr; i++){
+      const a = Math.random() * Math.PI * 2;
+      const w = 1.0 + Math.random() * 3.2;
+      let x = wx, y = wy, ang = a;
+      const length = 110 + Math.random() * 380;
+      const pts = [[x, y]];
+      const segs = 3 + Math.floor(Math.random() * 3);
+      for (let k = 0; k < segs; k++){
+        ang += (Math.random() - 0.5) * 0.7;
+        const l = length / segs * (0.55 + Math.random() * 0.8);
+        x += Math.cos(ang) * l; y += Math.sin(ang) * l;
+        pts.push([x, y]);
+      }
+      addStroke(pts, w);
+      rays.push({a: a, pts: pts});
+    }
+    rays.sort(function(p, q){ return p.a - q.a; });
+    for (let ring = 0; ring < 2; ring++){
+      const frac = ring === 0 ? 0.32 + Math.random() * 0.16 : 0.64 + Math.random() * 0.2;
+      for (let i = 0; i < rays.length; i++){
+        if (Math.random() < 0.16) continue;             /* 网线留几处缺口，别画成规整圆环 */
+        const A = rays[i].pts, B = rays[(i + 1) % rays.length].pts;
+        const pa = A[Math.min(A.length - 1, Math.round(frac * (A.length - 1)))];
+        const pb = B[Math.min(B.length - 1, Math.round(frac * (B.length - 1)))];
+        const mx = (pa[0] + pb[0]) / 2 + (Math.random() - 0.5) * 26;
+        const my = (pa[1] + pb[1]) / 2 + (Math.random() - 0.5) * 26;
+        addStroke([pa, [mx, my], pb], 0.7 + Math.random() * 1.8);
+      }
+    }
+    for (let i = 0; i < rays.length; i++){
+      if (Math.random() < 0.3){
+        const pts = rays[i].pts;
+        const j = 1 + Math.floor(Math.random() * (pts.length - 1));
+        grow(pts[j][0], pts[j][1], Math.random() * Math.PI * 2,
+             90 + Math.random() * 240, 0.6 + Math.random() * 1.5, 0);
       }
     }
   }
-  for (let i = 0; i < 10; i++){             /* 额外散落的小裂纹，补密 */
-    let sx = Math.random() * 1920, sy = Math.random() * 1080;
-    let sa = Math.random() * Math.PI * 2;
-    d.push('M' + sx.toFixed(1) + ' ' + sy.toFixed(1));
-    const sn = 2 + Math.floor(Math.random() * 3);
-    for (let k = 0; k < sn; k++){
-      sa += (Math.random() - 0.5) * 0.9;
-      const sl = 24 + Math.random() * 90;
-      sx += Math.cos(sa) * sl;
-      sy += Math.sin(sa) * sl;
-      d.push('L' + sx.toFixed(1) + ' ' + sy.toFixed(1));
+
+  /* 2–3 个松散裂源，再补几条随机游走的长裂纹，别所有线都从一个点放射 */
+  const loose = 2 + Math.floor(Math.random() * 2);
+  for (let c = 0; c < loose; c++){
+    const lx = 260 + Math.random() * 1400;
+    const ly = 180 + Math.random() * 760;
+    const nr = 3 + Math.floor(Math.random() * 4);
+    for (let i = 0; i < nr; i++){
+      grow(lx, ly, Math.random() * Math.PI * 2, 200 + Math.random() * 600,
+           1.2 + Math.random() * 2.8, 1);
     }
   }
-  const path = document.createElementNS(NS, 'path');
-  path.setAttribute('d', d.join(' '));
-  svg.appendChild(path);
+  for (let i = 0; i < 6; i++){
+    grow(Math.random() * 1920, Math.random() * 1080, Math.random() * Math.PI * 2,
+         240 + Math.random() * 520, 0.8 + Math.random() * 2.2, 1);
+  }
+  for (let i = 0; i < strokes.length; i++){
+    const p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', strokes[i].d);
+    p.style.strokeWidth = strokes[i].w.toFixed(1) + 'px';
+    svg.appendChild(p);
+  }
   el.appendChild(svg);
   return el;
 }
