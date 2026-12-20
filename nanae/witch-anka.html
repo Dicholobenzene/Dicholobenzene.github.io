@@ -488,6 +488,14 @@ body.browse .entry.banner .bnbox img{border:0;border-radius:0;width:100%;max-wid
 .duelbig img.flyinbg{opacity:1;animation:dbflybg 1.2s cubic-bezier(.12,.72,.22,1) both}   /* 整个 100% */
 @keyframes dbfly{from{transform:translateX(25vw)}to{transform:translateX(0)}}      /* 从右侧约 1/4 处出现 */
 @keyframes dbflybg{from{transform:translateX(100vw)}to{transform:translateX(0)}}   /* 从最右边切入 */
+/* 背景玻璃上的随机裂纹：用玻璃图本身做 alpha 遮罩，只在不透明处显示；纯白+白色发光 */
+.duelbig .dbgcrack{grid-area:1/1;width:100vw;height:100vh;opacity:0;pointer-events:none;
+  -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;
+  -webkit-mask-size:contain;mask-size:contain}
+.duelbig .dbgcrack.flyinbg{opacity:1;animation:dbflybg 1.2s cubic-bezier(.12,.72,.22,1) both}
+.duelbig .dbgcrack svg{display:block;width:100%;height:100%;overflow:visible}
+.duelbig .dbgcrack path{fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;
+  vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 8px rgba(255,255,255,.85))}
 .duelbig .late{opacity:0;transform:translateY(10px);transition:opacity .5s ease,transform .5s ease}
 .duelbig .late.show{opacity:1;transform:none}
 /* 论破飞入不跟系统「减少动画」降级：用户 2026-12-18 确认，开着减弱动态效果也照常播完整时长（此处原有 .01s 的 media 规则，已删） */
@@ -4342,6 +4350,50 @@ function duelShatterLoad(set){
   return duelShatterCache;
 }
 
+/* 背景玻璃裂纹：生成随机放射裂纹的 SVG。父层用玻璃图做 alpha 遮罩，所以只会在不透明处显示。 */
+function duelCrackLayer(bg){
+  const el = document.createElement('div');
+  el.className = 'dbgcrack';
+  const src = duelUrl(bg, 'bg');
+  el.style.webkitMaskImage = 'url("' + src + '")';
+  el.style.maskImage = 'url("' + src + '")';
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 1920 1080');
+  svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+  svg.setAttribute('aria-hidden', 'true');
+  const cx = 960 + (Math.random() * 2 - 1) * 300;
+  const cy = 540 + (Math.random() * 2 - 1) * 220;
+  const rays = 7 + Math.floor(Math.random() * 6);
+  const d = [];
+  for (let i = 0; i < rays; i++){
+    let ang = (i + Math.random() * 0.9) / rays * Math.PI * 2;
+    let x = cx, y = cy;
+    d.push('M' + x.toFixed(1) + ' ' + y.toFixed(1));
+    const segs = 4 + Math.floor(Math.random() * 4);
+    const step = 140 + Math.random() * 190;
+    for (let k = 0; k < segs; k++){
+      ang += (Math.random() - 0.5) * 0.55;
+      const len = step * (0.55 + Math.random() * 0.7);
+      x += Math.cos(ang) * len;
+      y += Math.sin(ang) * len;
+      d.push('L' + x.toFixed(1) + ' ' + y.toFixed(1));
+      if (k < segs - 1 && Math.random() < 0.45){
+        const ba = ang + (Math.random() < 0.5 ? -1 : 1) * (0.45 + Math.random() * 0.5);
+        const bl = len * (0.3 + Math.random() * 0.5);
+        d.push('M' + x.toFixed(1) + ' ' + y.toFixed(1) +
+               'L' + (x + Math.cos(ba) * bl).toFixed(1) + ' ' + (y + Math.sin(ba) * bl).toFixed(1));
+        d.push('M' + x.toFixed(1) + ' ' + y.toFixed(1));
+      }
+    }
+  }
+  const path = document.createElementNS(NS, 'path');
+  path.setAttribute('d', d.join(' '));
+  svg.appendChild(path);
+  el.appendChild(svg);
+  return el;
+}
+
 /* 选对：人物从右侧约 1/4 处滑入居中（前 40%=0.48s）、背景玻璃从最右边切入居中（100%=1.2s）；玻璃停稳后放碎裂，全部停稳后「继续/重播」才淡入（q3/m05578） */
 let duelFly = 0;   /* 飞入/加载期间：点遮罩不算「继续」，防误触跳过 */
 let duelFlyTimer = 0;
@@ -4356,6 +4408,7 @@ function duelSuccess(){
   inner.innerHTML = '';
   const parts = [];
   let glass = null;
+  let crackEl = null;
   const ctl = document.createElement('div');
   ctl.className = 'dbctl late';
   const cap = document.createElement('div');
@@ -4408,8 +4461,10 @@ function duelSuccess(){
     duelFly = 1;
     ctl.classList.remove('show');
     parts.forEach(function(p){ p.el.classList.remove(p.anim); });
+    if (crackEl) crackEl.classList.remove('flyinbg');
     void inner.offsetWidth;                              /* 强制回流，动画才会从头重放 */
     parts.forEach(function(p){ p.el.classList.add(p.anim); });
+    if (crackEl) crackEl.classList.add('flyinbg');
     let glassStarted = false;
     const begin = function(){
       if (glassStarted) return;
@@ -4431,6 +4486,8 @@ function duelSuccess(){
       gi.alt = ''; gi.className = 'dbglayer';
       box.appendChild(gi);            /* 背景垫底，后插的人物图压在它上面 */
       parts.push({el: gi, anim: 'flyinbg', src: duelUrl(bg, 'bg'), isBg: 1});
+      crackEl = duelCrackLayer(bg);
+      box.appendChild(crackEl);      /* 随机裂纹盖在玻璃上，仍在人物下面 */
     }
     if (img){
       const ci = document.createElement('img');
