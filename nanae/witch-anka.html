@@ -4368,117 +4368,163 @@ function duelCrackLayer(bg){
   svg.setAttribute('viewBox', '0 0 1920 1080');
   svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
   svg.setAttribute('aria-hidden', 'true');
-  const strokes = [];
-  const addStroke = function(pts, w){
-    if (pts.length > 1) strokes.push({pts: pts, w: w});
-  };
-  /* 随机折线裂纹：粗细随机，每个分叉也单独随机。 */
-  const grow = function(x, y, ang, len, w, depth){
-    const pts = [[x, y]];
-    const n = 3 + Math.floor(Math.random() * 4);
-    for (let k = 0; k < n; k++){
-      ang += (Math.random() - 0.5) * 0.75;
-      const l = len * (0.16 + Math.random() * 0.28);
-      x += Math.cos(ang) * l; y += Math.sin(ang) * l;
-      pts.push([x, y]);
-      if (depth > 0 && Math.random() < 0.45){
-        grow(x, y, ang + (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.6),
-             len * (0.45 + Math.random() * 0.25), w * (0.5 + Math.random() * 0.35), depth - 1);
+  el.appendChild(svg);
+
+  const build = function(alpha){
+    const strokes = [];
+    const addStroke = function(pts, w){
+      if (pts.length > 1) strokes.push({pts: pts, w: w});
+    };
+    /* 从这张玻璃的 alpha 里取点：只挑不透明格；离画面中心越远权重越高，
+       所以裂纹优先落在玻璃的两端/外圈，中间明显更少。 */
+    const cells = [];
+    let totalW = 0;
+    if (alpha && alpha.length === 96 * 54 * 4){
+      for (let y = 0; y < 54; y++) for (let x = 0; x < 96; x++){
+        if (alpha[(y * 96 + x) * 4 + 3] < 100) continue;
+        const dx = (x + 0.5) / 96 - 0.5, dy = (y + 0.5) / 54 - 0.5;
+        totalW += 0.02 + dx * dx + dy * dy;
+        cells.push({x: (x + 0.5) * 20, y: (y + 0.5) * 20, t: totalW});
       }
     }
-    addStroke(pts, w);
-  };
-
-  /* 1–2 处「裂网」：不规则角度的放射裂纹 + 两圈不连贯的网线，局部更密 */
-  const webs = 2 + Math.floor(Math.random() * 2);
-  for (let c = 0; c < webs; c++){
-    const wx = 440 + Math.random() * 1040;
-    const wy = 250 + Math.random() * 600;
-    const nr = 11 + Math.floor(Math.random() * 8);
-    const rays = [];
-    for (let i = 0; i < nr; i++){
-      const a = Math.random() * Math.PI * 2;
-      const w = 7.0 + Math.random() * 15.0;
-      let x = wx, y = wy, ang = a;
-      const length = 110 + Math.random() * 380;
+    const pickPoint = function(){
+      if (!cells.length) return [Math.random() * 1920, Math.random() * 1080];
+      const t = Math.random() * totalW;
+      let lo = 0, hi = cells.length - 1;
+      while (lo < hi){
+        const mid = (lo + hi) >> 1;
+        if (cells[mid].t < t) lo = mid + 1; else hi = mid;
+      }
+      const c = cells[lo];
+      return [c.x + (Math.random() - 0.5) * 20, c.y + (Math.random() - 0.5) * 20];
+    };
+    /* 随机折线裂纹：粗细随机，每个分叉也单独随机。 */
+    const grow = function(x, y, ang, len, w, depth){
       const pts = [[x, y]];
-      const segs = 3 + Math.floor(Math.random() * 3);
-      for (let k = 0; k < segs; k++){
-        ang += (Math.random() - 0.5) * 0.7;
-        const l = length / segs * (0.55 + Math.random() * 0.8);
+      const n = 3 + Math.floor(Math.random() * 4);
+      for (let k = 0; k < n; k++){
+        ang += (Math.random() - 0.5) * 0.75;
+        const l = len * (0.16 + Math.random() * 0.28);
         x += Math.cos(ang) * l; y += Math.sin(ang) * l;
         pts.push([x, y]);
+        if (depth > 0 && Math.random() < 0.45){
+          grow(x, y, ang + (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.6),
+               len * (0.45 + Math.random() * 0.25), w * (0.5 + Math.random() * 0.35), depth - 1);
+        }
       }
       addStroke(pts, w);
-      rays.push({a: a, pts: pts});
-    }
-    rays.sort(function(p, q){ return p.a - q.a; });
-    for (let ring = 0; ring < 3; ring++){
-      const frac = ring === 0 ? 0.28 + Math.random() * 0.16
-                 : ring === 1 ? 0.5 + Math.random() * 0.18
-                 : 0.72 + Math.random() * 0.2;
-      for (let i = 0; i < rays.length; i++){
-        if (Math.random() < 0.08) continue;             /* 网线留几处缺口，别画成规整圆环 */
-        const A = rays[i].pts, B = rays[(i + 1) % rays.length].pts;
-        const pa = A[Math.min(A.length - 1, Math.round(frac * (A.length - 1)))];
-        const pb = B[Math.min(B.length - 1, Math.round(frac * (B.length - 1)))];
-        const mx = (pa[0] + pb[0]) / 2 + (Math.random() - 0.5) * 26;
-        const my = (pa[1] + pb[1]) / 2 + (Math.random() - 0.5) * 26;
-        addStroke([pa, [mx, my], pb], 2.8 + Math.random() * 5.6);
-      }
-    }
-    for (let i = 0; i < rays.length; i++){
-      if (Math.random() < 0.45){
-        const pts = rays[i].pts;
-        const j = 1 + Math.floor(Math.random() * (pts.length - 1));
-        grow(pts[j][0], pts[j][1], Math.random() * Math.PI * 2,
-             90 + Math.random() * 240, 2.4 + Math.random() * 5.2, 0);
-      }
-    }
-  }
+    };
 
-  /* 4–5 个松散裂源，再补 12 条随机游走的长裂纹，别所有线都从一个点放射 */
-  const loose = 4 + Math.floor(Math.random() * 2);
-  for (let c = 0; c < loose; c++){
-    const lx = 420 + Math.random() * 1080;
-    const ly = 240 + Math.random() * 620;
-    const nr = 4 + Math.floor(Math.random() * 4);
-    for (let i = 0; i < nr; i++){
-      grow(lx, ly, Math.random() * Math.PI * 2, 200 + Math.random() * 600,
-           6.0 + Math.random() * 14.0, 1);
+    /* 2–3 处「裂网」：不规则角度的放射裂纹 + 三圈不连贯的网线，局部更密 */
+    const webs = 2 + Math.floor(Math.random() * 2);
+    for (let c = 0; c < webs; c++){
+      const wp = pickPoint();
+      const wx = wp[0], wy = wp[1];
+      const nr = 11 + Math.floor(Math.random() * 8);
+      const rays = [];
+      for (let i = 0; i < nr; i++){
+        const a = Math.random() * Math.PI * 2;
+        const w = 7.0 + Math.random() * 15.0;
+        let x = wx, y = wy, ang = a;
+        const length = 110 + Math.random() * 380;
+        const pts = [[x, y]];
+        const segs = 3 + Math.floor(Math.random() * 3);
+        for (let k = 0; k < segs; k++){
+          ang += (Math.random() - 0.5) * 0.7;
+          const l = length / segs * (0.55 + Math.random() * 0.8);
+          x += Math.cos(ang) * l; y += Math.sin(ang) * l;
+          pts.push([x, y]);
+        }
+        addStroke(pts, w);
+        rays.push({a: a, pts: pts});
+      }
+      rays.sort(function(p, q){ return p.a - q.a; });
+      for (let ring = 0; ring < 3; ring++){
+        const frac = ring === 0 ? 0.28 + Math.random() * 0.16
+                   : ring === 1 ? 0.5 + Math.random() * 0.18
+                   : 0.72 + Math.random() * 0.2;
+        for (let i = 0; i < rays.length; i++){
+          if (Math.random() < 0.08) continue;             /* 网线留几处缺口，别画成规整圆环 */
+          const A = rays[i].pts, B = rays[(i + 1) % rays.length].pts;
+          const pa = A[Math.min(A.length - 1, Math.round(frac * (A.length - 1)))];
+          const pb = B[Math.min(B.length - 1, Math.round(frac * (B.length - 1)))];
+          const mx = (pa[0] + pb[0]) / 2 + (Math.random() - 0.5) * 26;
+          const my = (pa[1] + pb[1]) / 2 + (Math.random() - 0.5) * 26;
+          addStroke([pa, [mx, my], pb], 2.8 + Math.random() * 5.6);
+        }
+      }
+      for (let i = 0; i < rays.length; i++){
+        if (Math.random() < 0.45){
+          const pts = rays[i].pts;
+          const j = 1 + Math.floor(Math.random() * (pts.length - 1));
+          grow(pts[j][0], pts[j][1], Math.random() * Math.PI * 2,
+               90 + Math.random() * 240, 2.4 + Math.random() * 5.2, 0);
+        }
+      }
     }
-  }
-  for (let i = 0; i < 12; i++){
-    grow(420 + Math.random() * 1080, 240 + Math.random() * 620, Math.random() * Math.PI * 2,
-         240 + Math.random() * 520, 3.0 + Math.random() * 8.0, 1);
-  }
-  /* 把裂纹中心线变成根部 w 宽、末端收成一点的多边形楔子（很尖的细长三角形，不是描边线）。 */
-  const taperD = function(pts, w){
-    const n = pts.length;
-    const L = [], R = [];
-    for (let i = 0; i < n; i++){
-      const p = pts[i];
-      const prev = pts[i - 1] || p;
-      const next = pts[i + 1] || p;
-      const dx = next[0] - prev[0], dy = next[1] - prev[1];
-      const len = Math.sqrt(dx * dx + dy * dy) || 1;
-      const nx = -dy / len, ny = dx / len;
-      const half = w * 0.5 * Math.pow(1 - i / (n - 1), 0.7);
-      L.push([p[0] + nx * half, p[1] + ny * half]);
-      R.push([p[0] - nx * half, p[1] - ny * half]);
+
+    /* 4–5 个松散裂源，再补 12 条随机游走的长裂纹，别所有线都从一个点放射 */
+    const loose = 4 + Math.floor(Math.random() * 2);
+    for (let c = 0; c < loose; c++){
+      const lp = pickPoint();
+      const lx = lp[0], ly = lp[1];
+      const nr = 4 + Math.floor(Math.random() * 4);
+      for (let i = 0; i < nr; i++){
+        grow(lx, ly, Math.random() * Math.PI * 2, 200 + Math.random() * 600,
+             6.0 + Math.random() * 14.0, 1);
+      }
     }
-    let d = 'M' + L[0][0].toFixed(1) + ' ' + L[0][1].toFixed(1);
-    for (let i = 1; i < n; i++) d += 'L' + L[i][0].toFixed(1) + ' ' + L[i][1].toFixed(1);
-    for (let i = n - 2; i >= 0; i--) d += 'L' + R[i][0].toFixed(1) + ' ' + R[i][1].toFixed(1);
-    return d + 'Z';
+    for (let i = 0; i < 12; i++){
+      const sp = pickPoint();
+      grow(sp[0], sp[1], Math.random() * Math.PI * 2,
+           240 + Math.random() * 520, 3.0 + Math.random() * 8.0, 1);
+    }
+    /* 把裂纹中心线变成根部 w 宽、末端收成一点的多边形楔子（很尖的细长三角形，不是描边线）。 */
+    const taperD = function(pts, w){
+      const n = pts.length;
+      const L = [], R = [];
+      for (let i = 0; i < n; i++){
+        const p = pts[i];
+        const prev = pts[i - 1] || p;
+        const next = pts[i + 1] || p;
+        const dx = next[0] - prev[0], dy = next[1] - prev[1];
+        const len = Math.sqrt(dx * dx + dy * dy) || 1;
+        const nx = -dy / len, ny = dx / len;
+        const half = w * 0.5 * Math.pow(1 - i / (n - 1), 0.7);
+        L.push([p[0] + nx * half, p[1] + ny * half]);
+        R.push([p[0] - nx * half, p[1] - ny * half]);
+      }
+      let d = 'M' + L[0][0].toFixed(1) + ' ' + L[0][1].toFixed(1);
+      for (let i = 1; i < n; i++) d += 'L' + L[i][0].toFixed(1) + ' ' + L[i][1].toFixed(1);
+      for (let i = n - 2; i >= 0; i--) d += 'L' + R[i][0].toFixed(1) + ' ' + R[i][1].toFixed(1);
+      return d + 'Z';
+    };
+    for (let i = 0; i < strokes.length; i++){
+      const st = strokes[i];
+      const p = document.createElementNS(NS, 'path');
+      p.setAttribute('d', taperD(st.pts, st.w));
+      svg.appendChild(p);
+    }
   };
-  for (let i = 0; i < strokes.length; i++){
-    const st = strokes[i];
-    const p = document.createElementNS(NS, 'path');
-    p.setAttribute('d', taperD(st.pts, st.w));
-    svg.appendChild(p);
-  }
-  el.appendChild(svg);
+
+  /* 用同一张玻璃图的小画布读取 alpha，才知道哪里有不透明玻璃；读不到就退回全屏随机。 */
+  const ai = new Image();
+  let built = false;
+  ai.onload = function(){
+    if (built) return;
+    built = true;
+    let alpha = null;
+    try {
+      const cv = document.createElement('canvas');
+      cv.width = 96; cv.height = 54;
+      const c2 = cv.getContext('2d', {willReadFrequently: true});
+      c2.drawImage(ai, 0, 0, 96, 54);
+      alpha = c2.getImageData(0, 0, 96, 54).data;
+    } catch (err) { alpha = null; }
+    build(alpha);
+  };
+  ai.onerror = function(){ if (built) return; built = true; build(null); };
+  ai.src = src;
   return el;
 }
 
