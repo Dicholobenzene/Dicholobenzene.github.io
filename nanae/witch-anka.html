@@ -168,7 +168,7 @@ main.noexpr{grid-template-columns:1fr}
 #tlTitle{font-size:12px;color:var(--amber);letter-spacing:1px;margin-left:8px}
 .tlctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .tlctl button{font-size:12px;padding:2px 9px}
-/* 头部右侧：浏览模式 / 复制读者链接 */
+/* 头部右侧：轻量写作 / 复制读者链接 */
 header .hdrright{gap:6px;flex-wrap:nowrap}
 header .hdrright button{font-size:12px}
 /* 左栏里的说话人条：贴着「表情差分」上方，一行放不下就换行，不横向滚动 */
@@ -791,6 +791,7 @@ body.embed main{padding:10px;gap:10px}
 </style>
 </head>
 <body>
+<script>if (/[?&]b=1\b/.test(location.search)) document.body.classList.add('browse');</script>
 <header>
   <h1>二之本小姐的魔女审判</h1>
   <div class="tabs" id="tabs"></div>
@@ -810,7 +811,6 @@ body.embed main{padding:10px;gap:10px}
   <div class="tlctl hdrright">
     <button id="btnLite" class="ghost" style="font-size:12px"
             title="打开轻量写作页：只有说话人、表情和一段正文">轻量写作</button>
-    <button id="btnMode" class="ghost" title="在「编辑」和「浏览」之间切换">浏览模式</button>
     <button id="btnReadLink" class="ghost" style="font-size:12px"
             title="复制一个不带口令的读者链接，直接打开就是阅读视图；发给别人用，打开直接能看能评论">复制读者链接</button>
   </div>
@@ -1397,11 +1397,10 @@ async function boot(){
   if (IN_BROWSER){
     // 纯浏览页：只读，不替读者开章，也不渲染编辑器
     document.body.classList.add('browse');
-    $('btnMode').style.display = 'none';
     $('btnLite').style.display = 'none';   /* 读者页不留写作入口 */
     $('btnReadLink').style.display = 'none';
     initViewerState();
-    setViewMode(true);          // 读者页一进来就是逐拍浏览（不靠上次的本机记录）
+    setViewMode(true);          // 读者页一进来就是逐拍浏览
     closeCmt();                 // 评论浮窗不该一进来就挂在屏幕上
     renderChapBox();
     renderViewer();
@@ -1412,8 +1411,6 @@ async function boot(){
   if (!curChap()) startChapterSilent('第一章');
   renderAll();
   initViewerState();
-  if (/[?&]browse=1\b/.test(location.search)) setViewMode(true);
-  else try { if (localStorage.getItem('anka_view_mode') === 'browse') setViewMode(true); } catch(e){}
 }
 
 /* 浏览进度按「标签页|章节」存在 localStorage 里，不会把自己的进度当成读者的进度 */
@@ -6409,7 +6406,7 @@ $('chapSel').addEventListener('change', function(){
   status('切到：' + (c ? c.name : '') + (c && c.closedAt ? '（已收尾，只读）' : ''));
 });
 
-/* ================= 时间线顺序 / 浏览模式开关 ================= */
+/* ================= 时间线顺序 / 读者逐拍视图 ================= */
 function tlAsc(){
   try { return localStorage.getItem('anka_tl_asc') === '1'; } catch(e){ return false; }
 }
@@ -6426,19 +6423,14 @@ if (chkFlip){
 function setViewMode(on){
   viewer.on = !!on;
   document.body.classList.toggle('browse', viewer.on);
-  const b = $('btnMode');
-  if (b) b.textContent = viewer.on ? '编辑模式' : '浏览模式';
-  try { localStorage.setItem('anka_view_mode', viewer.on ? 'browse' : 'edit'); } catch(e){}
   if (viewer.on){
     closeCmt();
-    if (STATE && !IN_BROWSER) refreshState();   // 进浏览即刻拉一次，别人刚写的拍也能看到
     renderViewer();
   } else {
     renderTimeline();
   }
   renderChapDel();
 }
-$('btnMode').onclick = () => setViewMode(!viewer.on);
 $('btnLite').onclick = function(){ location.href = '/witch-anka/lite?t=' + encodeURIComponent(TOKEN); };
 
 /* 读者名字：存在本机，评论默认用它署名；不填也能匿名评论 */
@@ -6665,7 +6657,7 @@ function inStageArea(t){
 }
 document.addEventListener('click', function(ev){
   if (!viewer.on) return;
-  if (ev.target.closest('#cmtPop, #btnMode, dialog, header, .dock, .toolbar, main, #chapList')) return;
+  if (ev.target.closest('#cmtPop, dialog, header, .dock, .toolbar, main, #chapList')) return;
   if (ev.target.closest('button, a, input, select, textarea, .cmt-strip')) return;
   if (!inStageArea(ev.target)) return;
   showNext();
