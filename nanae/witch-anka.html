@@ -3537,9 +3537,9 @@ async function showCard(e){
 $('modalImg').onclick = () => $('modalImg').classList.remove('on');
 
 /* ---------------- 剧情 CG ----------------
-   作者本机的图，按 png/jpg/gif/webp 原样传到服务器（data/anka_web/cg），
+   作者本机的图先传到服务器，服务器统一转成 WebP 后存进 data/anka_web/cg（q90，保留透明/动图），
    文件名是内容 hash，重传同一张不占两份。一拍的图记在 entry.cgs：
-     entry.cgs = [{src:'<hash>.png', cap:'说明'}]
+     entry.cgs = [{src:'<hash>.webp', cap:'说明'}]
    跟一拍一起出 -> 挂在那一拍上；不跟 -> 自己占一拍，t='cg'。 */
 const CG_URL = 'anka-web/cgimg/';
 let pendingCgs = [];       // 输入框下面攒着、还没记录的那些图
