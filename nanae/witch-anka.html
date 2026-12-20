@@ -482,7 +482,7 @@ body.browse .entry.banner .bnbox img{border:0;border-radius:0;width:100%;max-wid
 .duelbig .dbstage img.dbglass.on{opacity:.3;animation:dbglassfade 1.786s linear both}
 @keyframes dbglassfade{from{opacity:.3}to{opacity:.75}}
 .duelbig .dbflash{position:fixed;left:0;right:0;top:0;bottom:0;background:#fff;opacity:0;display:none;pointer-events:none;z-index:1}
-.duelbig .dbflash.on{display:block;animation:dbflash .1s linear both}
+.duelbig .dbflash.on{display:block;animation:dbflash .2s linear both}
 @keyframes dbflash{0%{opacity:0}30%{opacity:1}100%{opacity:0}}
 .duelbig .dbctl{position:fixed;left:3vw;bottom:4vh;display:flex;flex-direction:column;align-items:flex-start;gap:12px;z-index:2}   /* caption/继续/重播 收进左下角（m06304） */
 .duelbig .dbctl button{margin-top:0}
@@ -4560,7 +4560,7 @@ function duelSuccess(){
   replay.className = 'replay';
   replay.textContent = '↺ 重播';
   const showLate = function(){ duelFly = 0; ctl.classList.add('show'); };
-  /* 玻璃条停稳后先闪 0.1s 白光，再放碎裂：13 帧按时间表走（约 1.79s，首帧多停 0.4s），透明从 30% 逐渐涨到 75%，最后 630ms 余尘结束后才露按钮。 */
+  /* 玻璃条停稳后先闪 0.2s 白光，再放碎裂：13 帧按时间表走（约 1.79s，首帧多停 0.4s），透明从 30% 逐渐涨到 75%，最后 630ms 余尘结束后才露按钮。 */
   const startGlass = function(){
     if (!glass){ showLate(); return; }
     const sh = duelShatterLoad(duelShatterSet || (duelShatterSet = duelShatterPick()));
@@ -4593,7 +4593,7 @@ function duelSuccess(){
     sh.ready.then(go);
     duelFlyTimer = setTimeout(go, 1800);   /* decode 迟迟不结束也不卡住按钮 */
   };
-  /* 落位后的白闪：只在导航栏以下闪，在人物立绘下层；约 0.1s 后开始碎裂。 */
+  /* 落位后的白闪：只在导航栏以下闪，在人物立绘下层；约 0.2s 后开始碎裂。 */
   const startFlash = function(){
     if (!flashEl){ startGlass(); return; }
     flashEl.classList.remove('on');
@@ -4603,7 +4603,7 @@ function duelSuccess(){
     duelFlyTimer = setTimeout(function(){
       flashEl.classList.remove('on');
       startGlass();
-    }, 100);
+    }, 200);
   };
   const fly = function(){
     if (!parts.length) return;
@@ -4625,7 +4625,7 @@ function duelSuccess(){
     };
     const bgPart = parts.find(function(p){ return p.isBg; });
     if (bgPart) bgPart.el.addEventListener('animationend', begin, {once: true});
-    /* 玻璃条走完整段（1.2s）；它停下后先闪 0.1s 白光，再放碎裂。没有玻璃条时也按同一个总时长。 */
+    /* 玻璃条走完整段（1.2s）；它停下后先闪 0.2s 白光，再放碎裂。没有玻璃条时也按同一个总时长。 */
     duelFlyTimer = setTimeout(begin, DUEL_MOVE_MS);
   };
   replay.onclick = function(ev){ ev.stopPropagation(); if (!duelFly) fly(); };
