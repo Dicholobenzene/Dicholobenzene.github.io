@@ -75,10 +75,22 @@ main.noexpr{grid-template-columns:1fr}
     background:#0d131a}
 .ex:hover{border-color:var(--blue)}
 .ex.on{border-color:var(--amber);box-shadow:0 0 0 2px var(--amber2)}
-.ex img{width:100%;display:block;aspect-ratio:1;object-fit:cover}
+.ex img{width:100%;display:block;aspect-ratio:1;object-fit:contain}
 .ex span{display:block;font-size:10px;color:var(--dim);text-align:center;padding:2px;
          overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--panel2)}
 .ex.on span{color:var(--amber)}
+
+/* 表情管理弹窗：改名 / 删除 */
+.exprm-set{margin:12px 0 6px;font-size:12px;color:var(--amber);letter-spacing:1px}
+.exprm-row{display:flex;align-items:center;gap:6px;padding:5px 6px;margin-bottom:6px;
+           border:1px solid var(--line);border-radius:8px;background:#0d131a}
+.exprm-row img{width:42px;height:42px;object-fit:contain;border-radius:6px;
+               border:1px solid var(--line);flex:none}
+.exprm-row input{flex:1;min-width:90px;font-size:13px;padding:4px 6px}
+.exprm-row .use{flex:none;font-size:11px;color:var(--dim);white-space:nowrap}
+.exprm-row button{font-size:12px;padding:3px 9px}
+.exprm-row button:disabled{opacity:.35;cursor:not-allowed}
+.exprm-row .del{color:var(--red)}
 
 /* 「其他人」的名字输入框：占据表情区的位置 */
 .otherbox{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;
@@ -93,8 +105,6 @@ main.noexpr{grid-template-columns:1fr}
 .compose .who{color:var(--amber);font-weight:600;font-size:13px}
 .compose textarea{min-height:92px;height:92px;resize:none;background:#0d131a;line-height:1.7}
 .compose .row{display:flex;gap:8px;align-items:center;margin-top:8px}
-.compose .todock{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--dim);cursor:pointer}
-.compose .todock input{width:auto;margin:0}
 /* 打字框 + 右栏（剧情 CG / 音频 / 素材库）：窄屏自动折成上下 */
 .compose .cawrap{display:flex;gap:10px;align-items:stretch}
 .compose .cawrap > .richin{flex:1 1 auto;min-width:0}
@@ -158,7 +168,7 @@ main.noexpr{grid-template-columns:1fr}
 #tlTitle{font-size:12px;color:var(--amber);letter-spacing:1px;margin-left:8px}
 .tlctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .tlctl button{font-size:12px;padding:2px 9px}
-/* 头部右侧：浏览模式 / 复制读者链接 */
+/* 头部右侧：轻量写作 / 复制读者链接 */
 header .hdrright{gap:6px;flex-wrap:nowrap}
 header .hdrright button{font-size:12px}
 /* 左栏里的说话人条：贴着「表情差分」上方，一行放不下就换行，不横向滚动 */
@@ -306,7 +316,7 @@ dialog::backdrop{background:rgba(6,10,15,.72)}
 .cgbar .cgthumbs{display:flex;gap:8px;flex-wrap:wrap}
 .cgth{position:relative;flex:none;width:86px;height:56px;border-radius:6px;overflow:hidden;
       border:1px solid var(--line);background:#0b1017}
-.cgth img{width:100%;height:100%;object-fit:cover;display:block}
+.cgth img{width:100%;height:100%;object-fit:contain;display:block}
 .cgth .x{position:absolute;top:0;right:0;width:18px;height:18px;line-height:17px;text-align:center;
          font-size:12px;padding:0;border:0;border-radius:0 6px 0 6px;background:rgba(6,10,15,.78);
          color:var(--red,#ff6b6b);cursor:pointer}
@@ -372,7 +382,7 @@ dialog::backdrop{background:rgba(6,10,15,.72)}
        padding:6px;display:flex;flex-direction:column;gap:6px}
 .libit .pic{height:86px;border-radius:6px;overflow:hidden;background:var(--panel2);
             display:flex;align-items:center;justify-content:center;cursor:pointer}
-.libit .pic img{width:100%;height:100%;object-fit:cover;display:block}
+.libit .pic img{width:100%;height:100%;object-fit:contain;display:block}
 .libit .nm{font-size:11px;color:#4b6176;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .libit .usebtn{border:1px solid var(--amber);background:#2a2114;color:var(--amber);
                border-radius:999px;font-size:12px;padding:3px 10px;cursor:pointer}
@@ -384,7 +394,7 @@ dialog::backdrop{background:rgba(6,10,15,.72)}
              font-size:12px;cursor:pointer;opacity:0}
 .libit:hover .delx{opacity:1}
 .libempty{color:#4b6176;font-size:13px;padding:24px 4px;text-align:center}
-/* banner 是横板：库里的格子比 CG 宽，缩略图按横幅裁 */
+/* banner 是横板：库里的格子比 CG 宽 */
 .libgrid.wide{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
 .libit .pic.wide{height:74px}
 .libit .pic.wide img{object-fit:contain;background:#070b10}
@@ -460,7 +470,7 @@ body.browse .entry.banner .bnbox img{border:0;border-radius:0;width:100%;max-wid
 /* 读者端：错误对话弹窗 */
 #dwBody .wcard{margin-bottom:10px}
 #dwBody .whint{color:var(--dim);font-size:12px;text-align:center;padding:14px}
-/* 论破成功全屏拍：人物从左边飞入（~1.5s），背景彩色玻璃从右边飞入（~1s，快一拍落位）；都停稳后 caption/继续 再淡入 */
+/* 论破成功全屏拍：人物从右侧急停到正中（120ms），背景玻璃由锯齿边从右往左揭开并向左滑到正中（520ms）；玻璃停稳后先白闪再放碎裂，全部停稳后 caption/继续 再淡入 */
 .duelbig{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;
          flex-direction:column;background:rgba(6,10,15,.30)}   /* 和选项窗同款：只留一点点暗场，读者页透得过来；要完全清透改 .0 */
 .duelbig.on{display:flex}
@@ -468,16 +478,67 @@ body.browse .entry.banner .bnbox img{border:0;border-radius:0;width:100%;max-wid
 .duelbig img{height:100vh;width:auto;max-width:100vw;object-fit:contain;opacity:0}   /* 论破两图铺满全屏（同画布 2048×1152 叠格对齐）；仍是透明 PNG，别加 box-shadow/border-radius，会在画布透明留白处画出“悬浮边框”（m06044） */
 .duelbig .dbstage{display:grid;place-items:center}
 .duelbig .dbstage img{grid-area:1/1}
+.duelbig .dbstage img.dbglass{position:relative;z-index:5;opacity:0;pointer-events:none}
+.duelbig .dbstage img.dbglass.on{opacity:.3;animation:dbglassfade 1.786s linear both}
+@keyframes dbglassfade{from{opacity:.3}to{opacity:.75}}
+.duelbig .dbflash{position:fixed;left:0;right:0;top:0;bottom:0;background:#fff;opacity:0;display:none;pointer-events:none;z-index:1}
+.duelbig .dbflash.on{display:block;animation:dbflash .2s linear both}
+@keyframes dbflash{0%{opacity:0}30%{opacity:1}100%{opacity:0}}
 .duelbig .dbctl{position:fixed;left:3vw;bottom:4vh;display:flex;flex-direction:column;align-items:flex-start;gap:12px;z-index:2}   /* caption/继续/重播 收进左下角（m06304） */
 .duelbig .dbctl button{margin-top:0}
 .duelbig .dbctl .vcap{margin-top:0;text-align:left}
-.duelbig img.flyin{opacity:1;animation:dbfly 1.5s cubic-bezier(.12,.72,.22,1) both}
-.duelbig img.flyinbg{opacity:1;animation:dbflybg 1s cubic-bezier(.12,.72,.22,1) both}
-@keyframes dbfly{from{transform:translateX(-115vw)}to{transform:translateX(0)}}
-@keyframes dbflybg{from{transform:translateX(115vw)}to{transform:translateX(0)}}
+.duelbig img.flyin{opacity:1;animation:dbfly .12s linear both;z-index:2}   /* cutin 参考：人物向左急停，压在白色闪光之上 */
+.duelbig img.flyinbg{opacity:1;animation:dbflybg .52s linear both}   /* cutin 参考：玻璃花纹从右向左滑到正中（520ms） */
+@keyframes dbfly{                                                                    /* cutin 参考：38→23→12→4→0（0.12s 急停） */
+  0%{transform:translateX(6.51vw)}
+  25%{transform:translateX(3.94vw)}
+  50%{transform:translateX(2.05vw)}
+  75%{transform:translateX(.68vw)}
+  100%{transform:translateX(0)}
+}
+@keyframes dbflybg{                                                                  /* cutin 参考：86→74→…→0（520ms 滑入） */
+  0%{transform:translateX(14.73vw)}
+  5.769%{transform:translateX(12.67vw)}
+  11.538%{transform:translateX(10.79vw)}
+  17.308%{transform:translateX(9.08vw)}
+  23.077%{transform:translateX(7.71vw)}
+  34.615%{transform:translateX(6.34vw)}
+  40.385%{transform:translateX(5.31vw)}
+  46.154%{transform:translateX(4.28vw)}
+  51.923%{transform:translateX(3.25vw)}
+  57.692%{transform:translateX(2.57vw)}
+  63.462%{transform:translateX(1.88vw)}
+  69.231%{transform:translateX(1.2vw)}
+  75%{transform:translateX(.86vw)}
+  80.769%{transform:translateX(.51vw)}
+  86.538%{transform:translateX(.17vw)}
+  100%{transform:translateX(0)}
+}
+.duelbig img.flyout{opacity:1;animation:dbflyout .27s linear both;z-index:2}   /* cutin 参考：人物向左加速退场 */
+@keyframes dbflyout{
+  0%{transform:translateX(-.17vw);opacity:1}
+  11.11%{transform:translateX(-.86vw);opacity:1}
+  22.22%{transform:translateX(-1.88vw);opacity:1}
+  33.33%{transform:translateX(-3.6vw);opacity:1}
+  44.44%{transform:translateX(-5.99vw);opacity:1}
+  55.56%{transform:translateX(-9.25vw);opacity:1}
+  66.67%{transform:translateX(-13.18vw);opacity:.82}
+  88.89%{transform:translateX(-18.15vw);opacity:.49}
+  100%{transform:translateX(-18.15vw);opacity:.49}
+}
+.duelbig .dbgwrap{grid-area:1/1;width:100vw;height:100vh;display:grid;place-items:center}
+/* 背景玻璃上的随机裂纹：用玻璃图本身做 alpha 遮罩，只在不透明处显示；纯白+白色发光 */
+.duelbig .dbgcrack{grid-area:1/1;width:100vw;height:100vh;opacity:0;pointer-events:none;
+  -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;
+  -webkit-mask-size:contain;mask-size:contain}
+.duelbig .dbgcrack.flyinbg{opacity:1;animation:dbflybg .52s linear both,dbgcrackfade .3s linear .22s both}
+@keyframes dbgcrackfade{from{opacity:0}to{opacity:1}}
+.duelbig .dbgcrack svg{display:block;width:100%;height:100%;overflow:visible;
+  filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 8px rgba(255,255,255,.85))}
+.duelbig .dbgcrack path{fill:#fff;stroke:none}
 .duelbig .late{opacity:0;transform:translateY(10px);transition:opacity .5s ease,transform .5s ease}
 .duelbig .late.show{opacity:1;transform:none}
-@media (prefers-reduced-motion: reduce){.duelbig img.flyin,.duelbig img.flyinbg{animation-duration:.01s}}
+/* 论破飞入不跟系统「减少动画」降级：用户 2026-12-18 确认，开着减弱动态效果也照常播完整时长（此处原有 .01s 的 media 规则，已删） */
 .duelbig .nocfg{color:var(--dim);font-size:14px;padding:30px}
 .duelbig .vcap{color:var(--amber);font-size:15px;letter-spacing:3px;margin-top:12px;text-align:center}
 .duelbig button{margin-top:14px;padding:12px 44px;border:1px solid #ffd98c;border-radius:9px;   /* 实心琥珀底+深色字，不再半透明（m06330） */
@@ -502,6 +563,20 @@ body.browse .entry.banner .bnbox img{border:0;border-radius:0;width:100%;max-wid
 .dimgrow{display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap}
 .dimgrow img{max-height:56px;border-radius:6px;border:1px solid var(--line)}
 .dwarn{color:var(--amber);font-size:12px;margin-top:8px;line-height:1.7}
+
+/* 论破设置：从已经配过的「人物 / 背景 / 思考图」组合里选一套 */
+.duelset{display:flex;align-items:center;gap:10px;padding:8px;margin-bottom:8px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+.duelset.cur{border-color:var(--amber)}
+.duelset .dspics{display:flex;gap:6px;flex:none}
+.duelset .dsslot{width:82px;height:64px;display:flex;flex-direction:column;overflow:hidden;background:#070b10;border:1px solid var(--line);border-radius:6px}
+.duelset .dsslot img{display:block;width:100%;flex:1 1 auto;min-height:0;object-fit:contain}
+.duelset .dsslot span{flex:none;font-size:10px;line-height:15px;color:var(--dim);text-align:center;background:var(--panel)}
+.duelset .dsslot.none{align-items:center;justify-content:center}
+.duelset .dsslot.none span{background:transparent}
+.duelset .dsmain{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+.duelset .dsmeta{font-size:12px;color:var(--dim);line-height:1.5;word-break:break-all}
+.duelset.cur .dsmeta{color:var(--amber)}
+.duelset .dsuse{font-size:12px;padding:3px 10px}
 
 /* 被 /anka 内嵌时：隐藏自己的标题，边距收紧 */
 body.embed header h1{display:none}
@@ -689,7 +764,7 @@ body.embed main{padding:10px;gap:10px}
 #dlgEdit .richbar{margin-top:8px}
 #dlgEdit .richin{min-height:180px;max-height:42vh;font-size:15px}
 #eImgPrev{display:flex;align-items:center;gap:10px;margin-top:8px}
-#eImgPrev img{height:80px;width:80px;object-fit:cover;border:1px solid var(--line);border-radius:8px}
+#eImgPrev img{height:80px;width:80px;object-fit:contain;background:#0b1017;border:1px solid var(--line);border-radius:8px}
 #eImgPrev .dim{font-size:12px}
 .vhist{display:flex;flex-direction:column;gap:6px}
 .vhrow{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);
@@ -716,6 +791,7 @@ body.embed main{padding:10px;gap:10px}
 </style>
 </head>
 <body>
+<script>if (/[?&]b=1\b/.test(location.search)) document.body.classList.add('browse');</script>
 <header>
   <h1>二之本小姐的魔女审判</h1>
   <div class="tabs" id="tabs"></div>
@@ -735,7 +811,6 @@ body.embed main{padding:10px;gap:10px}
   <div class="tlctl hdrright">
     <button id="btnLite" class="ghost" style="font-size:12px"
             title="打开轻量写作页：只有说话人、表情和一段正文">轻量写作</button>
-    <button id="btnMode" class="ghost" title="在「编辑」和「浏览」之间切换">浏览模式</button>
     <button id="btnReadLink" class="ghost" style="font-size:12px"
             title="复制一个不带口令的读者链接，直接打开就是阅读视图；发给别人用，打开直接能看能评论">复制读者链接</button>
   </div>
@@ -746,7 +821,8 @@ body.embed main{padding:10px;gap:10px}
     <div class="toolbar"><span class="lbl">说话人</span>
       <div class="speakers" id="speakers"></div></div>
     <div class="colhead"><span>表情差分</span><span class="who" id="exprWho"></span>
-      <span class="spacer"></span><span class="dim" id="curExpr"></span></div>
+      <span class="spacer"></span><span class="dim" id="curExpr"></span>
+      <button class="ghost" id="btnExprMgr" style="display:none;font-size:11px;padding:2px 7px;letter-spacing:0" title="给这个角色的表情改名 / 删除">管理</button></div>
     <div class="stylerow" id="charStyle"></div>
     <div class="sets" id="sets"></div>
     <div class="exprs" id="exprs"><div class="empty">先选一个说话人</div></div>
@@ -814,9 +890,6 @@ body.embed main{padding:10px;gap:10px}
         </div>
       </div>
       <div class="row">
-        <label class="todock" title="勾着：这一拍先记下来，之后在存档里提示补充细节（页面上不显示）">
-          <input type="checkbox" id="sayTodo">待补完
-        </label>
         <button class="primary" id="btnSay">确认并记录</button>
       </div>
     </div>
@@ -995,7 +1068,7 @@ body.embed main{padding:10px;gap:10px}
       <button class="libtab" data-lk="aud">音频</button>
       <button class="libtab" data-lk="bnr" title="横板 banner：自己占一拍，不跟文字同框">Banner</button>
       <button class="libtab" data-lk="duel" title="论破成功时全屏弹出的人物立绘">论破人物</button>
-      <button class="libtab" data-lk="duelbg" title="论破成功时从右边飞入的背景层（透明 PNG）">论破背景</button>
+      <button class="libtab" data-lk="duelbg" title="论破成功时从右侧滑入的背景玻璃层（透明图）">论破背景</button>
       <button class="libtab" data-lk="think" title="论破选项窗左边站着的思考立绘">思考</button>
       <span class="spacer"></span>
       <button class="libtab" id="libUp">上传到这里</button>
@@ -1073,6 +1146,15 @@ body.embed main{padding:10px;gap:10px}
     <span class="hint" id="dlInfo" style="margin-right:auto"></span>
     <span class="hint">改动即时保存</span>
     <button id="dlClose2">完成</button>
+  </div>
+</dialog>
+<!-- 论破设置：从已经配过的论破人物 / 背景 / 思考图组合里选一套 -->
+<dialog id="dlgDuelSets">
+  <div class="dlg-hd"><h3>选择一套论破图</h3><span class="spacer"></span><button class="ghost" id="dsClose">✕</button></div>
+  <div class="dlg-bd" id="dsBody"></div>
+  <div class="dlg-ft">
+    <span class="hint" style="margin-right:auto">从已经配过的组合里挑一套，选完会套用到当前小节。</span>
+    <button id="dsClose2">取消</button>
   </div>
 </dialog>
 <!-- 读者端：点着重字弹出的选项窗 -->
@@ -1159,11 +1241,6 @@ body.embed main{padding:10px;gap:10px}
       </div>
       <div id="eRich" class="richin" contenteditable="true"
            data-placeholder="选中一段文字再点上面的按钮，可以只给那几个字换颜色/发光"></div>
-      <div class="row" style="margin-top:8px">
-        <label class="todock" title="勾着：这一拍先记下来，之后在存档里提示补充细节（页面上不显示）">
-          <input type="checkbox" id="eTodo">待补完
-        </label>
-      </div>
     </div>
   </div>
   <div class="dlg-ft">
@@ -1172,6 +1249,16 @@ body.embed main{padding:10px;gap:10px}
     <button id="eCancel">取消</button>
     <button class="primary" id="eSave">保存</button>
   </div>
+</dialog>
+<dialog id="dlgExprMgr">
+  <div class="dlg-hd"><h3>表情管理</h3><span id="exprMgrWho" style="color:var(--amber);letter-spacing:0;font-size:13px"></span>
+    <span class="spacer"></span><button class="ghost" id="exprMgrX">✕</button></div>
+  <div class="dlg-bd">
+    <div class="hint" style="margin-bottom:8px">改名只改左边选择器里显示的名字，已经写好的拍子和导出的 .md 里的旧表情名不会变。被拍子用着的表情不能删。<br>新增表情仍直接在服务器上加。</div>
+    <div id="exprMgrMsg" class="hint" style="min-height:18px"></div>
+    <div id="exprMgrBody"></div>
+  </div>
+  <div class="dlg-ft"><button id="exprMgrDone">关闭</button></div>
 </dialog>
 <script>
 if (location.search.indexOf('embed=1') >= 0) document.body.classList.add('embed');
@@ -1310,11 +1397,10 @@ async function boot(){
   if (IN_BROWSER){
     // 纯浏览页：只读，不替读者开章，也不渲染编辑器
     document.body.classList.add('browse');
-    $('btnMode').style.display = 'none';
     $('btnLite').style.display = 'none';   /* 读者页不留写作入口 */
     $('btnReadLink').style.display = 'none';
     initViewerState();
-    setViewMode(true);          // 读者页一进来就是逐拍浏览（不靠上次的本机记录）
+    setViewMode(true);          // 读者页一进来就是逐拍浏览
     closeCmt();                 // 评论浮窗不该一进来就挂在屏幕上
     renderChapBox();
     renderViewer();
@@ -1325,8 +1411,6 @@ async function boot(){
   if (!curChap()) startChapterSilent('第一章');
   renderAll();
   initViewerState();
-  if (/[?&]browse=1\b/.test(location.search)) setViewMode(true);
-  else try { if (localStorage.getItem('anka_view_mode') === 'browse') setViewMode(true); } catch(e){}
 }
 
 /* 浏览进度按「标签页|章节」存在 localStorage 里，不会把自己的进度当成读者的进度 */
@@ -1642,6 +1726,8 @@ function renderExprs(){
   const box = $('otherBox'), setsEl0 = $('sets'), exprsEl = $('exprs');
   const exprHead = sect.querySelector('.colhead');
   const charStyleEl = $('charStyle');
+  const mBtn = $('btnExprMgr');
+  if (mBtn) mBtn.style.display = info.char ? '' : 'none';
 
   // 「其他人」：左栏换成名字输入框，不弹窗
   if (sel.speaker === '__OTHER__'){
@@ -1696,6 +1782,153 @@ function renderExprs(){
     el.appendChild(d);
   });
 }
+
+/* ================= 表情管理：改名 / 删除 ================= */
+function exprApi(op, charId, file, label){
+  return fetch('anka-web/expr?t=' + encodeURIComponent(TOKEN), {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({op:op, charId:charId, file:file, label:label || ''})
+  }).then(function(r){ return r.json(); }).catch(function(err){
+    return {ok:false, error:'连不上：' + ((err && err.message) || err)};
+  });
+}
+function exprUseCount(file){
+  let n = 0;
+  (STATE && STATE.tabs || []).forEach(function(t){
+    (t.chapters || []).forEach(function(c){
+      (c.entries || []).forEach(function(e){
+        if (e && e.imgFile === file) n++;
+      });
+    });
+  });
+  return n;
+}
+function exprByFile(file){
+  let hit = null;
+  (MANIFEST.characters || []).forEach(function(c){
+    (c.sets || []).forEach(function(s){
+      (s.exprs || []).forEach(function(x){ if (x.file === file) hit = x; });
+    });
+  });
+  return hit;
+}
+let exprMgrCharId = null;
+function exprMgrMsg(text, bad){
+  const el = $('exprMgrMsg');
+  if (!el) return;
+  el.textContent = text || '';
+  el.style.color = bad ? 'var(--red)' : 'var(--dim)';
+}
+function renderExprMgr(){
+  const box = $('exprMgrBody');
+  if (!box) return;
+  const c = (MANIFEST.characters || []).find(function(x){ return String(x.id) === String(exprMgrCharId); }) ||
+            (MANIFEST.characters || []).find(function(x){ return x.name === $('exprMgrWho').textContent; });
+  if (!c){ box.innerHTML = '<div class="empty">没找到这个角色</div>'; return; }
+  exprMgrCharId = c.id;
+  box.innerHTML = '';
+  let count = 0;
+  (c.sets || []).forEach(function(s, si){
+    const exs = s.exprs || [];
+    if (!exs.length) return;
+    if ((c.sets || []).length > 1){
+      const h = document.createElement('div');
+      h.className = 'exprm-set';
+      h.textContent = (s.label || ('第' + (si + 1) + '组')) + ' · ' + exs.length + ' 个';
+      box.appendChild(h);
+    }
+    exs.forEach(function(x){
+      count++;
+      const row = document.createElement('div');
+      row.className = 'exprm-row';
+      row.dataset.file = x.file || '';
+      const im = document.createElement('img');
+      im.loading = 'lazy'; im.alt = '';
+      im.src = 'anka-web/img/' + (x.file || '');
+      const inp = document.createElement('input');
+      inp.type = 'text'; inp.value = x.label || ''; inp.maxLength = 40;
+      inp.setAttribute('aria-label', '表情名字');
+      const use = exprUseCount(x.file);
+      const badge = document.createElement('span');
+      badge.className = 'use';
+      badge.textContent = use ? ('被 ' + use + ' 拍用着') : '没拍子用';
+      badge.title = use ? '有拍子还在用这个表情，先去那些拍里改掉再删' : '';
+      const bs = document.createElement('button');
+      bs.type = 'button'; bs.textContent = '保存名字'; bs.dataset.exprAct = 'rename';
+      const bd = document.createElement('button');
+      bd.type = 'button'; bd.className = 'del'; bd.textContent = '删除'; bd.dataset.exprAct = 'del';
+      if (use){ bd.disabled = true; bd.title = '还有 ' + use + ' 拍在用这个表情，先去那些拍里改掉再删'; }
+      row.appendChild(im); row.appendChild(inp); row.appendChild(badge);
+      row.appendChild(bs); row.appendChild(bd);
+      box.appendChild(row);
+    });
+  });
+  if (!count) box.innerHTML = '<div class="empty">这个角色还没有表情</div>';
+}
+async function exprMgrReload(){
+  const r = await fetch('anka-web/manifest?t=' + encodeURIComponent(TOKEN));
+  if (!r.ok) throw new Error('manifest 读不出来（HTTP ' + r.status + '）');
+  MANIFEST = Object.assign({}, MANIFEST, await r.json());   /* 保留 boot 时合并进来的 title 等字段 */
+  const curFile0 = sel.expr ? sel.expr.file : '';
+  sel.expr = curFile0 ? exprByFile(curFile0) : null;
+  renderExprs(); renderComposeHead();
+  renderExprMgr();
+}
+function exprMgrOpen(){
+  const c = speakerInfo().char;
+  if (!c) return status('先选一个角色，再管理表情');
+  exprMgrCharId = c.id;
+  $('exprMgrWho').textContent = c.name || '';
+  exprMgrMsg('');
+  renderExprMgr();
+  $('dlgExprMgr').showModal();
+}
+async function exprMgrAct(act, row){
+  try {
+    const file = row.dataset.file || '';
+    const inp = row.querySelector('input');
+    if (act === 'rename'){
+      const name = (inp.value || '').trim();
+      if (!name){ exprMgrMsg('名字不能空着', true); inp.focus(); return; }
+      if (name.length > 40){ exprMgrMsg('名字最多 40 个字', true); return; }
+      const r = await exprApi('rename', exprMgrCharId, file, name);
+      if (!r || !r.ok){ exprMgrMsg('改不了：' + ((r && r.error) || '未知错误'), true); return; }
+      await exprMgrReload();
+      exprMgrMsg(r.unchanged ? '名字没变' : ('已改名为「' + name + '」'));
+    } else if (act === 'del'){
+      const name = (inp.value || '').trim() || '（无名）';
+      const use = exprUseCount(file);
+      if (use){ exprMgrMsg('还有 ' + use + ' 拍在用这个表情，先去那些拍里改掉再删', true); return; }
+      if (!confirm('从表情列表删掉「' + name + '」？\n\n图片文件会保留；已经写好的拍子不受影响。')) return;
+      const r = await exprApi('delete', exprMgrCharId, file, '');
+      if (!r || !r.ok){
+        exprMgrMsg('删不掉：' + ((r && r.error) || '未知错误'), true);
+        if (r && r.used) renderExprMgr();
+        return;
+      }
+      await exprMgrReload();
+      exprMgrMsg('已删掉「' + name + '」');
+    }
+  } catch(err){
+    exprMgrMsg('操作失败：' + ((err && err.message) || err), true);
+  }
+}
+$('btnExprMgr') && ($('btnExprMgr').onclick = exprMgrOpen);
+$('exprMgrX') && ($('exprMgrX').onclick = function(){ $('dlgExprMgr').close(); });
+$('exprMgrDone') && ($('exprMgrDone').onclick = function(){ $('dlgExprMgr').close(); });
+$('exprMgrBody') && $('exprMgrBody').addEventListener('click', function(ev){
+  const b = ev.target.closest('button[data-expr-act]');
+  if (!b) return;
+  const row = b.closest('.exprm-row');
+  if (row) exprMgrAct(b.dataset.exprAct, row);
+});
+$('exprMgrBody') && $('exprMgrBody').addEventListener('keydown', function(ev){
+  if (ev.key === 'Enter' && ev.target && ev.target.tagName === 'INPUT'){
+    ev.preventDefault();
+    const row = ev.target.closest('.exprm-row');
+    if (row) exprMgrAct('rename', row);
+  }
+});
 
 /* 左栏：只保留「这个角色的默认颜色」——固定色 + 调色盘 */
 const CHAR_COLORS = ['#dbe6f2','#e8b25c','#d97070','#5aa9e6','#5fbf8a','#9a86d6','#f2c64d','#b3a3cf'];
@@ -1938,7 +2171,6 @@ async function addSay(){
     rich: rich,
     text: text, at: Date.now()/1000
   };
-  if ($('sayTodo') && $('sayTodo').checked) e.todo = true;
   // 勾了「跟这一拍一起出」：把挂着的 CG / 音频一起记在这一拍上
   if (pendingCgs.length && withCg){
     e.cgs = pendingCgs.map(function(c){ return cgItem(c.src, c.cap); });
@@ -1950,8 +2182,7 @@ async function addSay(){
   richEl.innerHTML = '';
   if (e.cgs){ pendingCgs = []; renderCgBar(); }
   if (e.auds){ pendingAuds = []; renderAudBar(); }
-  const savedOk = await persist();
-  if (savedOk && $('sayTodo')) $('sayTodo').checked = false;
+  await persist();
   renderTimeline();
 
   // 顺手把卡片复制到剪贴板：HTTPS 下才能真的写进去
@@ -2057,10 +2288,28 @@ function renderEntry(e, i){
       : '<span class="dice">1d' + esc(e.faces) +
         (e.bonus ? esc(e.bonus > 0 ? '+' + e.bonus : e.bonus) : '') +
         ' = ' + esc(e.value) + '</span>' + (e.bonus ? ' → <b>' + esc(e.total) + '</b>' : '');
+    /* 读者页（浏览模式）：问题下不再摆掷骰结果，结果写进动画的 note 位（2026-12-18 用户要求）。
+       已读过的拍不播动画：直接铺成「动画放完」的完成态（Q版+大字+结果note）；写作页保持老布局。 */
+    let seenNote = '';
+    if (viewer.on){
+      const dir = e.crit === 'ok' || e.crit === 'bad' ? e.crit : '';
+      seenNote = '<div class="rollanim">' +
+        '<div class="ra-side"></div>' +
+        '<div class="ra-main"><div class="ra-q">掷骰</div>' +
+        '<div class="ra-big">' + esc(e.value) + '</div>' +
+        (dir ? '<div class="ra-crit ' + dir + '">' + (dir === 'ok' ? '大成功！' : '大失败！') + '</div>' : '') +
+        (dir && e.d2 ? '<div class="ra-d2">第二个骰子 D2 = ' + esc(e.d2) + '</div>' : '') +
+        '<div class="ra-note">' + esc(rollResultText(e)) + '</div></div></div>';
+    }
     d.innerHTML = '<div class="body"><div class="hd">第 ' + esc(e.no) + ' 段 · 掷骰' + (e.ty ? ' · 天意' : '') + '</div>' +
       '<div><b>' + esc(e.question) + '</b></div>' +
       (e.mode === 'options' ? '<ul class="optlist">' + optList + '</ul>' : '') +
-      '<div>' + res + '</div><div data-rollbox="1"></div><div class="ops"></div></div>';
+      (viewer.on ? '' : '<div>' + res + '</div>') +
+      '<div data-rollbox="1">' + seenNote + '</div><div class="ops"></div></div>';
+    if (viewer.on){
+      const sb = d.querySelector('[data-rollbox] .ra-side');
+      if (sb) sideSet(sb, CHIBI.result, '🎲');
+    }
     const o2 = ops();
     d.querySelector('.ops').replaceWith(o2);
     const b = document.createElement('button');
@@ -2820,7 +3069,6 @@ function openEditor(e){
   $('eSegSel').value = String((ch.entries || []).indexOf(e));
   $('eTitle').textContent = '改第 ' + e.no + ' 段';
   $('eSpeaker').value = d.speaker || '旁白';
-  if ($('eTodo')) $('eTodo').checked = !!d.todo;
   fillExprSelect(d.speaker || '旁白', d.imgFile || '');
 
   if (!d.style) d.style = Object.assign({}, charStyle(d.speaker || ''));
@@ -3084,8 +3332,6 @@ $('eSave').onclick = async function(){
   owner.style = Object.assign({}, d.style || {});
   owner.rich = rich;
   owner.text = text;
-  if ($('eTodo') && $('eTodo').checked) owner.todo = true;
-  else delete owner.todo;
   owner.cgs = (d.cgs || []).filter(function(c){ return c && c.src; })
                            .map(function(c){ return cgItem(c.src, c.cap); });
   owner.auds = (d.auds || []).filter(function(a){ return a && a.src; })
@@ -3322,9 +3568,9 @@ async function showCard(e){
 $('modalImg').onclick = () => $('modalImg').classList.remove('on');
 
 /* ---------------- 剧情 CG ----------------
-   作者本机的图，按 png/jpg/gif/webp 原样传到服务器（data/anka_web/cg），
+   作者本机的图先传到服务器，服务器统一转成 WebP 后存进 data/anka_web/cg（q90，保留透明/动图），
    文件名是内容 hash，重传同一张不占两份。一拍的图记在 entry.cgs：
-     entry.cgs = [{src:'<hash>.png', cap:'说明'}]
+     entry.cgs = [{src:'<hash>.webp', cap:'说明'}]
    跟一拍一起出 -> 挂在那一拍上；不跟 -> 自己占一拍，t='cg'。 */
 const CG_URL = 'anka-web/cgimg/';
 let pendingCgs = [];       // 输入框下面攒着、还没记录的那些图
@@ -3770,10 +4016,10 @@ async function addBannerPie(it){
    （审判开始/审问开始/审判结束这三类 banner 拍 + 审问结束那一拍 phase 拍），
    删拍、删章之后按钮自动恢复可用。banner 图放 data/anka_web/bnr */
 const PHASES = [
-  {label:'审判开始', bnr:'trial_begin.jpg',         from:['idle'],        to:'trial'},
-  {label:'审问开始', bnr:'interrogation_begin.jpg', from:['trial'],        to:'itg'},
+  {label:'审判开始', bnr:'trial_begin.webp',         from:['idle'],        to:'trial'},
+  {label:'审问开始', bnr:'interrogation_begin.webp', from:['trial'],        to:'itg'},
   {label:'审问结束', bnr:'', pie:'itg_end',         from:['itg'],          to:'trial'},
-  {label:'审判结束', bnr:'trial_end.jpg',           from:['trial','itg'], to:'idle'},
+  {label:'审判结束', bnr:'trial_end.webp',           from:['trial','itg'], to:'idle'},
 ];
 const PHASE_NAME = {idle:'未开庭', trial:'trail（审判中）', itg:'interrogation（审问中）'};
 function derivePhase(t){
@@ -3998,6 +4244,9 @@ function duelPreload(){
   const key = urls.join('|');
   if (!key || key === duelPreKey) return;      /* 同一段只排一次队 */
   duelPreKey = key;
+  /* 进「待论破」就随机选好这一局要用的碎裂套并预载；移动段 520ms 里能基本下完 */
+  duelShatterSet = duelShatterPick();
+  duelShatterLoad(duelShatterSet);
   const keep = [];                             /* 攒住引用，别让 GC 把刚下好的图回收了 */
   let i = 0;
   const next = function(){
@@ -4112,11 +4361,240 @@ async function openWrongDialog(opt){
   }
   $('dlgWrong').showModal();
 }
-/* 选对：人物从左飞入 1.5s、背景从右飞入 1s（可只有人物），全停稳后「继续/重播」才淡入（q3/m05578） */
+/* 论破成功后的屏幕玻璃碎裂：5 套、每套 13 帧（在素材包 manifest 时间表上整体放慢 1.4 倍；首帧另加 400ms）。 */
+const DUEL_SHATTER_SETS = ['S01', 'S02', 'S03', 'S04', 'S05'];
+const DUEL_SHATTER_MS = [477, 70, 70, 56, 56, 49, 49, 56, 56, 63, 70, 84, 630];
+const DUEL_SHATTER_TOTAL_MS = DUEL_SHATTER_MS.reduce(function(a, b){ return a + b; }, 0);
+const DUEL_MOVE_MS = 520;   /* cutin 参考：玻璃条 520ms 滑到正中；人物在前 120ms 急停 */
+let duelShatterSet = '';
+let duelShatterCache = null;
+function duelShatterPick(){
+  return DUEL_SHATTER_SETS[Math.floor(Math.random() * DUEL_SHATTER_SETS.length)];
+}
+function duelShatterLoad(set){
+  if (duelShatterCache && duelShatterCache.set === set) return duelShatterCache;
+  const frames = [];
+  for (let i = 0; i < DUEL_SHATTER_MS.length; i++){
+    const im = new Image();
+    im.decoding = 'async';
+    im.src = 'anka-web/img/shatter/' + set + '/' + String(i + 1).padStart(2, '0') + '.webp';
+    frames.push(im);
+  }
+  const ready = Promise.all(frames.map(function(im){
+    return im.decode ? im.decode().catch(function(){}) : Promise.resolve();
+  }));
+  duelShatterCache = {set: set, frames: frames, ready: ready};
+  return duelShatterCache;
+}
+
+/* 背景玻璃裂纹：生成随机裂纹网的 SVG（尖端收束的白色三角楔子）。父层用玻璃图做 alpha 遮罩，只在不透明处显示。 */
+function duelCrackLayer(bg){
+  const el = document.createElement('div');
+  el.className = 'dbgcrack';
+  const src = duelUrl(bg, 'bg');
+  el.style.webkitMaskImage = 'url("' + src + '")';
+  el.style.maskImage = 'url("' + src + '")';
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 1920 1080');
+  svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+  svg.setAttribute('aria-hidden', 'true');
+  el.appendChild(svg);
+
+  const build = function(alpha){
+    const strokes = [];
+    const addStroke = function(pts, w){
+      if (pts.length > 1) strokes.push({pts: pts, w: w});
+    };
+    /* 从这张玻璃的 alpha 里取点：只挑不透明格；离画面中心越远权重越高，
+       所以裂纹优先落在玻璃的两端/外圈，中间明显更少。 */
+    const cells = [];
+    let totalW = 0;
+    if (alpha && alpha.length === 96 * 54 * 4){
+      for (let y = 0; y < 54; y++) for (let x = 0; x < 96; x++){
+        if (alpha[(y * 96 + x) * 4 + 3] < 100) continue;
+        const dx = (x + 0.5) / 96 - 0.5, dy = (y + 0.5) / 54 - 0.5;
+        totalW += 0.02 + dx * dx + dy * dy;
+        cells.push({x: (x + 0.5) * 20, y: (y + 0.5) * 20, t: totalW});
+      }
+    }
+    const pickPoint = function(){
+      if (!cells.length) return [Math.random() * 1920, Math.random() * 1080];
+      const t = Math.random() * totalW;
+      let lo = 0, hi = cells.length - 1;
+      while (lo < hi){
+        const mid = (lo + hi) >> 1;
+        if (cells[mid].t < t) lo = mid + 1; else hi = mid;
+      }
+      const c = cells[lo];
+      return [c.x + (Math.random() - 0.5) * 20, c.y + (Math.random() - 0.5) * 20];
+    };
+    /* 随机折线裂纹：粗细随机，每个分叉也单独随机。 */
+    const grow = function(x, y, ang, len, w, depth){
+      const pts = [[x, y]];
+      const n = 3 + Math.floor(Math.random() * 4);
+      for (let k = 0; k < n; k++){
+        ang += (Math.random() - 0.5) * 0.75;
+        const l = len * (0.16 + Math.random() * 0.28);
+        x += Math.cos(ang) * l; y += Math.sin(ang) * l;
+        pts.push([x, y]);
+        if (depth > 0 && Math.random() < 0.45){
+          grow(x, y, ang + (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.6),
+               len * (0.45 + Math.random() * 0.25), w * (0.5 + Math.random() * 0.35), depth - 1);
+        }
+      }
+      addStroke(pts, w);
+    };
+
+    /* 2–3 处「裂网」：不规则角度的放射裂纹 + 三圈不连贯的网线，局部更密 */
+    const webs = 2 + Math.floor(Math.random() * 2);
+    for (let c = 0; c < webs; c++){
+      const wp = pickPoint();
+      const wx = wp[0], wy = wp[1];
+      const nr = 11 + Math.floor(Math.random() * 8);
+      const rays = [];
+      for (let i = 0; i < nr; i++){
+        const a = Math.random() * Math.PI * 2;
+        const w = 7.0 + Math.random() * 15.0;
+        let x = wx, y = wy, ang = a;
+        const length = 110 + Math.random() * 380;
+        const pts = [[x, y]];
+        const segs = 3 + Math.floor(Math.random() * 3);
+        for (let k = 0; k < segs; k++){
+          ang += (Math.random() - 0.5) * 0.7;
+          const l = length / segs * (0.55 + Math.random() * 0.8);
+          x += Math.cos(ang) * l; y += Math.sin(ang) * l;
+          pts.push([x, y]);
+        }
+        addStroke(pts, w);
+        rays.push({a: a, pts: pts});
+      }
+      rays.sort(function(p, q){ return p.a - q.a; });
+      for (let ring = 0; ring < 3; ring++){
+        const frac = ring === 0 ? 0.28 + Math.random() * 0.16
+                   : ring === 1 ? 0.5 + Math.random() * 0.18
+                   : 0.72 + Math.random() * 0.2;
+        for (let i = 0; i < rays.length; i++){
+          if (Math.random() < 0.08) continue;             /* 网线留几处缺口，别画成规整圆环 */
+          const A = rays[i].pts, B = rays[(i + 1) % rays.length].pts;
+          const pa = A[Math.min(A.length - 1, Math.round(frac * (A.length - 1)))];
+          const pb = B[Math.min(B.length - 1, Math.round(frac * (B.length - 1)))];
+          const mx = (pa[0] + pb[0]) / 2 + (Math.random() - 0.5) * 26;
+          const my = (pa[1] + pb[1]) / 2 + (Math.random() - 0.5) * 26;
+          addStroke([pa, [mx, my], pb], 2.8 + Math.random() * 5.6);
+        }
+      }
+      for (let i = 0; i < rays.length; i++){
+        if (Math.random() < 0.45){
+          const pts = rays[i].pts;
+          const j = 1 + Math.floor(Math.random() * (pts.length - 1));
+          grow(pts[j][0], pts[j][1], Math.random() * Math.PI * 2,
+               90 + Math.random() * 240, 2.4 + Math.random() * 5.2, 0);
+        }
+      }
+    }
+
+    /* 4–5 个松散裂源，再补 12 条随机游走的长裂纹，别所有线都从一个点放射 */
+    const loose = 4 + Math.floor(Math.random() * 2);
+    for (let c = 0; c < loose; c++){
+      const lp = pickPoint();
+      const lx = lp[0], ly = lp[1];
+      const nr = 4 + Math.floor(Math.random() * 4);
+      for (let i = 0; i < nr; i++){
+        grow(lx, ly, Math.random() * Math.PI * 2, 200 + Math.random() * 600,
+             6.0 + Math.random() * 14.0, 1);
+      }
+    }
+    for (let i = 0; i < 12; i++){
+      const sp = pickPoint();
+      grow(sp[0], sp[1], Math.random() * Math.PI * 2,
+           240 + Math.random() * 520, 3.0 + Math.random() * 8.0, 1);
+    }
+    /* 把裂纹中心线变成根部 w 宽、末端收成一点的多边形楔子（很尖的细长三角形，不是描边线）。 */
+    const taperD = function(pts, w){
+      const n = pts.length;
+      const L = [], R = [];
+      for (let i = 0; i < n; i++){
+        const p = pts[i];
+        const prev = pts[i - 1] || p;
+        const next = pts[i + 1] || p;
+        const dx = next[0] - prev[0], dy = next[1] - prev[1];
+        const len = Math.sqrt(dx * dx + dy * dy) || 1;
+        const nx = -dy / len, ny = dx / len;
+        const half = w * 0.5 * Math.pow(1 - i / (n - 1), 0.7);
+        L.push([p[0] + nx * half, p[1] + ny * half]);
+        R.push([p[0] - nx * half, p[1] - ny * half]);
+      }
+      let d = 'M' + L[0][0].toFixed(1) + ' ' + L[0][1].toFixed(1);
+      for (let i = 1; i < n; i++) d += 'L' + L[i][0].toFixed(1) + ' ' + L[i][1].toFixed(1);
+      for (let i = n - 2; i >= 0; i--) d += 'L' + R[i][0].toFixed(1) + ' ' + R[i][1].toFixed(1);
+      return d + 'Z';
+    };
+    for (let i = 0; i < strokes.length; i++){
+      const st = strokes[i];
+      const p = document.createElementNS(NS, 'path');
+      p.setAttribute('d', taperD(st.pts, st.w));
+      svg.appendChild(p);
+    }
+  };
+
+  /* 用同一张玻璃图的小画布读取 alpha，才知道哪里有不透明玻璃；读不到就退回全屏随机。 */
+  const ai = new Image();
+  let built = false;
+  ai.onload = function(){
+    if (built) return;
+    built = true;
+    let alpha = null;
+    try {
+      const cv = document.createElement('canvas');
+      cv.width = 96; cv.height = 54;
+      const c2 = cv.getContext('2d', {willReadFrequently: true});
+      c2.drawImage(ai, 0, 0, 96, 54);
+      alpha = c2.getImageData(0, 0, 96, 54).data;
+    } catch (err) { alpha = null; }
+    build(alpha);
+  };
+  ai.onerror = function(){ if (built) return; built = true; build(null); };
+  ai.src = src;
+  return el;
+}
+
+/* 选对：按 cutin.html 复刻——人物 120ms 向左急停、背景玻璃 520ms 由锯齿边从右往左揭开并滑入居中；玻璃停稳后先白闪 0.2s 再放碎裂；点继续时人物向左加速退场、玻璃左端被锯齿边擦掉（270ms） */
 let duelFly = 0;   /* 飞入/加载期间：点遮罩不算「继续」，防误触跳过 */
 let duelFlyTimer = 0;
+let duelExitRun = null;
+const DUEL_WIPE_JIT = (function(){
+  let seed = 700, a = [];
+  for (let j = 0; j <= 82; j++){ seed = seed * 16807 % 2147483647; a.push(seed / 2147483647); }
+  return a;
+})();
+/* cutin.html 的玻璃条入场/退场：锯齿边（不是整块硬切），从右往左揭开，退场时从左往右擦掉。 */
+function duelWipePoly(edge){
+  const pts = [];
+  for (let j = 0; j <= 82; j++){
+    const x = (edge + 18 * Math.sin(j * .67) + 30 * Math.sin(j * .27) + DUEL_WIPE_JIT[j] * 10) / 584 * 100;
+    pts.push(x.toFixed(2) + '% ' + (j * 4 / 328 * 100).toFixed(2) + '%');
+  }
+  return 'polygon(120% 0%, ' + pts.join(', ') + ', 120% 100%)';
+}
+function duelWipeIn(el){
+  if (!el || !el.animate) return null;
+  /* 展开更明显：从右侧几乎只露一条缝，用 0.44s 慢慢揭满（原来是 0.21s）。 */
+  const ts = [0, 70, 130, 190, 250, 310, 370, 440];
+  const es = [600, 435, 262, 153, 62, 8, -45, -100];
+  const k = ts.map(function(t, i){ return {offset: t / 440, clipPath: duelWipePoly(es[i])}; });
+  return el.animate(k, {duration: 440, fill: 'both'});
+}
+function duelWipeOut(el){
+  if (!el || !el.animate) return null;
+  const ts = [0, 30, 60, 90, 120, 150, 180, 240, 270];
+  const es = [-100, -100, -60, 0, 95, 255, 413, 560, 560];
+  const k = ts.map(function(t, i){ return {offset: t / 270, clipPath: duelWipePoly(es[i])}; });
+  return el.animate(k, {duration: 270, fill: 'both'});
+}
 function duelSuccess(){
   clearTimeout(duelFlyTimer);
+  duelExitRun = null;
   const sec = DUEL_CTX && DUEL_CTX.sec;
   const marker = sec && sec.marker;
   const du = marker && marker.duel;
@@ -4125,6 +4603,12 @@ function duelSuccess(){
   const inner = $('duelBig').querySelector('.dbinner');
   inner.innerHTML = '';
   const parts = [];
+  let glass = null;
+  let crackEl = null;
+  let flashEl = null;
+  let charEl = null;
+  let wipeEl = null;
+  let wipeAnim = null;
   const ctl = document.createElement('div');
   ctl.className = 'dbctl late';
   const cap = document.createElement('div');
@@ -4133,45 +4617,132 @@ function duelSuccess(){
   const btn = document.createElement('button');
   btn.className = '';
   btn.textContent = '继续 ▶';
-  btn.onclick = function(ev){ ev.stopPropagation(); if (!duelFly) duelDoneContinue(); };
+  btn.onclick = function(ev){ ev.stopPropagation(); if (!duelFly) duelRequestContinue(); };
   const replay = document.createElement('button');      /* 重播：停稳后可反复重放飞入动画（m06044） */
   replay.className = 'replay';
   replay.textContent = '↺ 重播';
   const showLate = function(){ duelFly = 0; ctl.classList.add('show'); };
+  /* 玻璃条停稳后先闪 0.2s 白光，再放碎裂：13 帧按时间表走（约 1.79s，首帧多停 0.4s），透明从 30% 逐渐涨到 75%，最后 630ms 余尘结束后才露按钮。 */
+  const startGlass = function(){
+    if (!glass){ showLate(); return; }
+    const sh = duelShatterLoad(duelShatterSet || (duelShatterSet = duelShatterPick()));
+    let started = false;
+    const go = function(){
+      if (started) return;
+      started = true;
+      clearTimeout(duelFlyTimer);
+      glass.style.display = '';
+      glass.style.animationDuration = DUEL_SHATTER_TOTAL_MS + 'ms';
+      glass.classList.add('on');
+      let i = 0;
+      const step = function(){
+        glass.src = sh.frames[i].src;
+        duelFlyTimer = setTimeout(function(){
+          if (i === sh.frames.length - 1){
+            glass.classList.remove('on');
+            glass.style.display = 'none';
+            glass.removeAttribute('src');
+            duelFlyTimer = 0;
+            showLate();
+          } else {
+            i++;
+            step();
+          }
+        }, DUEL_SHATTER_MS[i]);
+      };
+      step();
+    };
+    sh.ready.then(go);
+    duelFlyTimer = setTimeout(go, 1800);   /* decode 迟迟不结束也不卡住按钮 */
+  };
+  /* 落位后的白闪：只在导航栏以下闪，在人物立绘下层；约 0.2s 后开始碎裂。 */
+  const startFlash = function(){
+    if (!flashEl){ startGlass(); return; }
+    flashEl.classList.remove('on');
+    void flashEl.offsetWidth;
+    flashEl.classList.add('on');
+    clearTimeout(duelFlyTimer);
+    duelFlyTimer = setTimeout(function(){
+      flashEl.classList.remove('on');
+      startGlass();
+    }, 200);
+  };
   const fly = function(){
     if (!parts.length) return;
     clearTimeout(duelFlyTimer);
+    if (wipeAnim){ wipeAnim.cancel(); wipeAnim = null; }
+    if (charEl) charEl.classList.remove('flyout');
     duelFly = 1;
     ctl.classList.remove('show');
     parts.forEach(function(p){ p.el.classList.remove(p.anim); });
+    if (crackEl) crackEl.classList.remove('flyinbg');
+    if (flashEl) flashEl.classList.remove('on');
     void inner.offsetWidth;                              /* 强制回流，动画才会从头重放 */
     parts.forEach(function(p){ p.el.classList.add(p.anim); });
-    let done = false;
-    const fin = function(){ if (!done){ done = true; showLate(); } };
-    parts[parts.length - 1].el.addEventListener('animationend', fin, {once: true});  /* 人物 1.5s 比背景 1s 晚落位 */
-    duelFlyTimer = setTimeout(fin, 2200);   /* 后台标签页里动画事件可能被冻结，兜底 */
+    if (crackEl) crackEl.classList.add('flyinbg');
+    wipeAnim = duelWipeIn(wipeEl);
+    let glassStarted = false;
+    const begin = function(){
+      if (glassStarted) return;
+      glassStarted = true;
+      clearTimeout(duelFlyTimer);
+      startFlash();
+    };
+    const bgPart = parts.find(function(p){ return p.isBg; });
+    if (bgPart) bgPart.el.addEventListener('animationend', begin, {once: true});
+    /* cutin 参考：玻璃条 520ms 滑到正中；它停下后先闪 0.2s 白光，再放碎裂。没有玻璃条时也按同一个总时长。 */
+    duelFlyTimer = setTimeout(begin, DUEL_MOVE_MS);
   };
   replay.onclick = function(ev){ ev.stopPropagation(); if (!duelFly) fly(); };
   if (img || bg){
     const box = document.createElement('div');
     box.className = 'dbstage';
     if (bg){
+      wipeEl = document.createElement('div');
+      wipeEl.className = 'dbgwrap';
       const gi = document.createElement('img');
       gi.alt = ''; gi.className = 'dbglayer';
-      box.appendChild(gi);            /* 背景垫底，后插的人物图压在它上面 */
+      wipeEl.appendChild(gi);         /* 背景垫底，后插的人物图压在它上面 */
       parts.push({el: gi, anim: 'flyinbg', src: duelUrl(bg, 'bg'), isBg: 1});
+      crackEl = duelCrackLayer(bg);
+      wipeEl.appendChild(crackEl);   /* 随机裂纹盖在玻璃上，仍在人物下面 */
+      box.appendChild(wipeEl);       /* 玻璃与裂纹共用锯齿擦除的裁切层 */
     }
     if (img){
       const ci = document.createElement('img');
       ci.alt = '论破成功'; ci.className = 'dbglayer';
+      charEl = ci;
       box.appendChild(ci);
       parts.push({el: ci, anim: 'flyin', src: duelUrl(img), isBg: 0});
     }
+    glass = document.createElement('img');
+    glass.alt = ''; glass.className = 'dbglass';
+    glass.style.display = 'none';
+    box.appendChild(glass);
     inner.appendChild(box);
     ctl.appendChild(cap);
     ctl.appendChild(btn);
     ctl.appendChild(replay);
     inner.appendChild(ctl);
+    flashEl = document.createElement('div');
+    flashEl.className = 'dbflash';
+    const hdr = document.querySelector('header');
+    if (hdr) flashEl.style.top = Math.max(0, Math.round(hdr.getBoundingClientRect().bottom)) + 'px';
+    inner.appendChild(flashEl);
+    /* cutin 参考退场：人物向左加速滑出并降至 49% 透明；玻璃条左端先被锯齿边擦掉，270ms 后关闭。 */
+    duelExitRun = function(){
+      if (duelFly) return;
+      duelFly = 1;
+      ctl.classList.remove('show');
+      clearTimeout(duelFlyTimer);
+      if (wipeAnim) wipeAnim.cancel();
+      wipeAnim = duelWipeOut(wipeEl);
+      if (charEl){
+        charEl.classList.remove('flyin');
+        charEl.classList.add('flyout');
+      }
+      duelFlyTimer = setTimeout(function(){ duelDoneContinue(); }, 270);
+    };
     duelFly = 1;
     const failAll = function(){
       dead = 1;
@@ -4184,14 +4755,27 @@ function duelSuccess(){
     };
     let dead = 0;
     let left = parts.length;
+    let partsReady = false;
+    let shatterReady = false;
+    let flying = false;
+    const sh = duelShatterLoad(duelShatterSet || (duelShatterSet = duelShatterPick()));
+    const maybeFly = function(){
+      if (dead || flying || !partsReady || !shatterReady) return;
+      flying = true;
+      fly();
+    };
+    sh.ready.then(function(){ shatterReady = true; maybeFly(); });
     parts.forEach(function(p){
-      p.el.onload = function(){ if (dead) return; p.el.onload = p.el.onerror = null; if (--left <= 0) fly(); };
+      p.el.onload = function(){ if (dead) return; p.el.onload = p.el.onerror = null; if (--left <= 0){ partsReady = true; maybeFly(); } };
       p.el.onerror = function(){
         if (dead) return;
         p.el.onload = p.el.onerror = null; p.el.remove();
         const i = parts.indexOf(p); if (i >= 0) parts.splice(i, 1);
         if (!p.isBg){ failAll(); return; }   /* 人物挂了这拍就塌了，背景挂了还能只剩人物 */
-        if (--left <= 0){ parts.length ? fly() : failAll(); }
+        if (--left <= 0){
+          if (parts.length){ partsReady = true; maybeFly(); }
+          else failAll();
+        }
       };
     });
     parts.forEach(function(p){
@@ -4210,9 +4794,23 @@ function duelSuccess(){
   }
   $('duelBig').classList.add('on');
 }
+function duelRequestContinue(){
+  if (duelFly) return;
+  if (duelExitRun){
+    const run = duelExitRun;
+    duelExitRun = null;
+    run();
+    return;
+  }
+  duelDoneContinue();
+}
 function duelDoneContinue(){
   const ctx = DUEL_CTX;
+  duelExitRun = null;
+  clearTimeout(duelFlyTimer);
   duelFly = 0;
+  duelShatterSet = '';
+  duelPreKey = '';
   $('duelBig').classList.remove('on');
   if (!ctx) return;
   duelMarkPut(duelSecKey(ctx.ch, ctx.sec), {done: 1});
@@ -4415,7 +5013,15 @@ function renderDuelPanel(){
     body.appendChild(imgRow);
   } else {
     const du = sec.marker.duel = sec.marker.duel || {};
-    imgRow.innerHTML = '<h3>本小节论破图（论破成功时全屏弹出：人物从左飞入，背景从右飞入，可以只配人物；思考图站在选项窗左边）</h3>';
+    imgRow.innerHTML = '<h3>本小节论破图（论破成功时全屏弹出：人物从右侧滑入急停，背景玻璃从右往左滑入，可以只配人物；思考图站在选项窗左边）</h3>';
+    const setRow = document.createElement('div');
+    setRow.className = 'dimgrow';
+    const setBtn = document.createElement('button');
+    setBtn.textContent = '选择一套';
+    setBtn.title = '从已经配过的论破人物 / 背景 / 思考图组合里选一套';
+    setBtn.onclick = function(){ openDuelSets(); };
+    setRow.appendChild(setBtn);
+    imgRow.appendChild(setRow);
     const mkLine = function(key, label, kind){
       const src0 = du[key] || '';
       const g = document.createElement('div');
@@ -4473,6 +5079,100 @@ function renderDuelPanel(){
   else warn.textContent = '';
   body.appendChild(warn);
 }
+
+/* —— 选择一套：从已经配过的论破人物 / 背景 / 思考图组合里挑 —— */
+function duelCombos(){
+  const seen = Object.create(null);
+  const out = [];
+  (STATE.tabs || []).forEach(function(t){
+    (t.chapters || []).forEach(function(c){
+      (c.entries || []).forEach(function(e){
+        if (!e || e.t !== 'phase' || !e.duel) return;
+        const img = String(e.duel.img || '');
+        const bg = String(e.duel.bg || '');
+        const think = String(e.duel.think || '');
+        if (!img && !bg && !think) return;
+        const k = img + '\n' + bg + '\n' + think;
+        if (seen[k]){ seen[k].n++; return; }
+        const x = {img: img, bg: bg, think: think, n: 1, from: (c.name || '')};
+        seen[k] = x;
+        out.push(x);
+      });
+    });
+  });
+  return out;
+}
+function duelSetCurrent(){
+  const ch = duelCh();
+  const secs = ch ? duelSections(ch) : [];
+  const sec = secs[duelPanel && duelPanel.secAt];
+  return (sec && sec.marker && sec.marker.duel) || {};
+}
+function renderDuelSets(){
+  const body = $('dsBody');
+  if (!body) return;
+  body.innerHTML = '';
+  const combos = duelCombos();
+  if (!combos.length){
+    body.innerHTML = '<div class="hint">还没有配过任何论破图组合。</div>';
+    return;
+  }
+  const cur = duelSetCurrent();
+  combos.forEach(function(co, i){
+    const isCur = String(cur.img || '') === co.img && String(cur.bg || '') === co.bg && String(cur.think || '') === co.think;
+    const row = document.createElement('div');
+    row.className = 'duelset' + (isCur ? ' cur' : '');
+    const pics = document.createElement('div');
+    pics.className = 'dspics';
+    [['img', '人物', 'duel'], ['bg', '背景', 'duelbg'], ['think', '思考', 'think']].forEach(function(t){
+      const slot = document.createElement('div');
+      slot.className = 'dsslot' + (co[t[0]] ? '' : ' none');
+      if (co[t[0]]){
+        const im = document.createElement('img');
+        im.src = duelUrl(co[t[0]], t[2]);
+        im.alt = '';
+        im.loading = 'lazy';
+        slot.appendChild(im);
+      }
+      const cap = document.createElement('span');
+      cap.textContent = t[1] + (co[t[0]] ? '' : ' 未配');
+      slot.appendChild(cap);
+      pics.appendChild(slot);
+    });
+    row.appendChild(pics);
+    const main = document.createElement('div');
+    main.className = 'dsmain';
+    const meta = document.createElement('div');
+    meta.className = 'dsmeta';
+    meta.textContent = '套组 ' + (i + 1) + ' · 来自「' + (co.from || '未命名章节') + '」 · ' + co.n + ' 处用过' + (isCur ? ' · 当前这套' : '');
+    main.appendChild(meta);
+    const use = document.createElement('button');
+    use.className = 'dsuse';
+    use.textContent = isCur ? '再用这一套' : '用这一套';
+    use.onclick = function(){ duelSetsUse(co); };
+    main.appendChild(use);
+    row.appendChild(main);
+    body.appendChild(row);
+  });
+}
+function openDuelSets(){
+  if (!duelPanel) return;
+  renderDuelSets();
+  $('dlgDuelSets').showModal();
+}
+function duelSetsUse(co){
+  const ch = duelCh();
+  if (!ch || !duelPanel) return;
+  const sec = duelSections(ch)[duelPanel.secAt];
+  if (!sec || !sec.marker) return;
+  const du = sec.marker.duel = sec.marker.duel || {};
+  du.img = co.img || '';
+  du.bg = co.bg || '';
+  du.think = co.think || '';
+  $('dlgDuelSets').close();
+  duelSave();
+}
+
 function duelCfgEntry(no, emId){
   const ch = duelCh();
   const e = ch && (ch.entries || []).find(function(x){ return x.no === no; });
@@ -4606,11 +5306,13 @@ function duelFillExpr(sel, speaker, curFile){
 if ($('btnDuel')) $('btnDuel').onclick = openDuelPanel;
 if ($('dlClose')) $('dlClose').onclick = function(){ $('dlgDuel').close(); };
 if ($('dlClose2')) $('dlClose2').onclick = function(){ $('dlgDuel').close(); };
+if ($('dsClose')) $('dsClose').onclick = function(){ $('dlgDuelSets').close(); };
+if ($('dsClose2')) $('dsClose2').onclick = function(){ $('dlgDuelSets').close(); };
 if ($('doClose')) $('doClose').onclick = function(){ $('dlgOpts').close(); };
 if ($('doClose2')) $('doClose2').onclick = function(){ $('dlgOpts').close(); };
 if ($('dwClose')) $('dwClose').onclick = function(){ $('dlgWrong').close(); };
 if ($('dwOK')) $('dwOK').onclick = function(){ $('dlgWrong').close(); };
-if ($('duelBig')) $('duelBig').onclick = function(){ if (!duelFly) duelDoneContinue(); };
+if ($('duelBig')) $('duelBig').onclick = function(){ if (!duelFly) duelRequestContinue(); };
 
 /* 输入框下面那一排 banner 缩略图（编辑弹窗也用） */
 function bnrThumbsHtml(list){
@@ -4687,7 +5389,7 @@ function libItemHtml(kind, it, i){
       '</div>';
   }
   if (kind === 'duelbg'){
-    // 论破背景：透明 PNG 彩色玻璃，叠在人物后面从右边飞入
+    // 论破背景：透明彩色玻璃，叠在人物后面从右往左滑入
     return '<div class="libit">' +
       '<div class="pic wide" data-lpu="' + i + '" title="点一下设为论破背景"><img loading="lazy" src="' +
         LIB_THUMB.duelbg + encodeURIComponent(it.src) + '" onerror="this.onerror=null;this.src=\'' +
@@ -4736,9 +5438,9 @@ function libRender(){
     : libKind === 'aud'
     ? '传进来的音频都会留在这里，写的时候点一下就挂到当前这一拍。'
     : libKind === 'duel'
-    ? '论破人物：审问小节论破成功时从左边飞入的那张立绘，在「论破设置」面板里挑。'
+    ? '论破人物：审问小节论破成功时从右侧滑入急停的那张立绘，在「论破设置」面板里挑。'
     : libKind === 'duelbg'
-    ? '论破背景：论破成功时垫在人物后面、从右边飞入的背景层（要透明 PNG），在「论破设置」面板里挑。'
+    ? '论破背景：论破成功时垫在人物后面、从右往左滑入的背景玻璃层（透明图），在「论破设置」面板里挑。'
     : libKind === 'think'
     ? '思考图：读者点着重字发起论破时，选项窗左边站着的那张立绘，在「论破设置」面板里挑。'
     : '横板 banner：点「单独成拍」它自己占一拍，不跟文字同框。';
@@ -4788,6 +5490,7 @@ function libUse(kind, i){
   if (!it) return;
   if (libPickCb){
     libPickCb(it);
+    libClose();                         /* 选完素材自动关掉选择窗 */
     return;
   }
   if (kind === 'duel' || kind === 'duelbg' || kind === 'think') return status('论破图在「论破设置」面板里点「从素材库挑」使用');
@@ -4797,14 +5500,18 @@ function libUse(kind, i){
     pendingCgs.push(cgItem(it.src, ''));
     renderCgBar();
     status('已挂上 CG，跟一拍一起出会挂在那一拍上');
+    libClose();                         /* 选完素材自动关掉选择窗 */
   } else if (kind === 'bnr'){
     // banner 不攒着：点了就直接单独成一拍
-    return addBannerPie(it);
+    const p = addBannerPie(it);
+    libClose();                         /* 选完素材自动关掉选择窗 */
+    return p;
   } else {
     if (pendingAuds.some(function(a){ return a.src === it.src; })) return status('这一拍已经挂了这段音频');
     pendingAuds.push(audItem(it.src, '', it.dur || 0));
     renderAudBar();
     status('已挂上音频，跟一拍一起出会挂在那一拍上');
+    libClose();                         /* 选完素材自动关掉选择窗 */
   }
 }
 
@@ -5699,7 +6406,7 @@ $('chapSel').addEventListener('change', function(){
   status('切到：' + (c ? c.name : '') + (c && c.closedAt ? '（已收尾，只读）' : ''));
 });
 
-/* ================= 时间线顺序 / 浏览模式开关 ================= */
+/* ================= 时间线顺序 / 读者逐拍视图 ================= */
 function tlAsc(){
   try { return localStorage.getItem('anka_tl_asc') === '1'; } catch(e){ return false; }
 }
@@ -5716,19 +6423,14 @@ if (chkFlip){
 function setViewMode(on){
   viewer.on = !!on;
   document.body.classList.toggle('browse', viewer.on);
-  const b = $('btnMode');
-  if (b) b.textContent = viewer.on ? '编辑模式' : '浏览模式';
-  try { localStorage.setItem('anka_view_mode', viewer.on ? 'browse' : 'edit'); } catch(e){}
   if (viewer.on){
     closeCmt();
-    if (STATE && !IN_BROWSER) refreshState();   // 进浏览即刻拉一次，别人刚写的拍也能看到
     renderViewer();
   } else {
     renderTimeline();
   }
   renderChapDel();
 }
-$('btnMode').onclick = () => setViewMode(!viewer.on);
 $('btnLite').onclick = function(){ location.href = '/witch-anka/lite?t=' + encodeURIComponent(TOKEN); };
 
 /* 读者名字：存在本机，评论默认用它署名；不填也能匿名评论 */
@@ -5955,7 +6657,7 @@ function inStageArea(t){
 }
 document.addEventListener('click', function(ev){
   if (!viewer.on) return;
-  if (ev.target.closest('#cmtPop, #btnMode, dialog, header, .dock, .toolbar, main, #chapList')) return;
+  if (ev.target.closest('#cmtPop, dialog, header, .dock, .toolbar, main, #chapList')) return;
   if (ev.target.closest('button, a, input, select, textarea, .cmt-strip')) return;
   if (!inStageArea(ev.target)) return;
   showNext();
@@ -5970,6 +6672,29 @@ function onStageWheel(ev){
 }
 $('bStage') && $('bStage').addEventListener('wheel', onStageWheel, {passive:true});
 $('bBrowseBg') && $('bBrowseBg').addEventListener('wheel', onStageWheel, {passive:true});
+
+/* 手机：已经滚到最底下，还继续往上推（继续往下翻）时，和点一下一样出下一拍。
+   只认单指上滑；每次手势在最底部推过 48px 才触发一次，不挡浏览器自己的滚动。 */
+let swipeTouch = {y: null, acc: 0, fired: false};
+function swipeTouchReset(){ swipeTouch.y = null; swipeTouch.acc = 0; swipeTouch.fired = false; }
+$('browseview').addEventListener('touchstart', function(ev){
+  if (!viewer.on || ev.touches.length !== 1){ swipeTouchReset(); return; }
+  swipeTouch.y = ev.touches[0].clientY; swipeTouch.acc = 0; swipeTouch.fired = false;
+}, {passive:true});
+$('browseview').addEventListener('touchmove', function(ev){
+  if (swipeTouch.y == null || ev.touches.length !== 1) return;
+  const y = ev.touches[0].clientY;
+  const dy = swipeTouch.y - y;                 // 手指往上 = 内容继续往下翻
+  swipeTouch.y = y;
+  if (!viewer.on || swipeTouch.fired || dy === 0) return;
+  const stage = $('bStage');
+  if (!stage) return;
+  if (stage.scrollTop < stage.scrollHeight - stage.clientHeight - 2){ swipeTouch.acc = 0; return; }
+  swipeTouch.acc = Math.max(0, swipeTouch.acc + dy);   // 中途往回拖，把攒的距离抵消掉
+  if (swipeTouch.acc >= 48){ swipeTouch.fired = true; swipeTouch.acc = 0; showNext(); }
+}, {passive:true});
+$('browseview').addEventListener('touchend', swipeTouchReset, {passive:true});
+$('browseview').addEventListener('touchcancel', swipeTouchReset, {passive:true});
 
 document.addEventListener('keydown', function(ev){
   if (!viewer.on) return;
@@ -6068,10 +6793,10 @@ function playRollInline(){
       playRollInline.t2 = setTimeout(function(){
         if (!alive()) return;
         sideSet(side, dir === 'ok' ? CHIBI.ok : CHIBI.bad, dir === 'ok' ? '大成功' : '大失败');
-        note.textContent = '动完了 · 点这一拍看评论，点空白出下一拍';
+        note.textContent = rollResultText(e);
       }, 900);
     } else {
-      note.textContent = '动完了 · 点这一拍看评论，点空白出下一拍';
+      note.textContent = rollResultText(e);
     }
   }, 3000);
 }
