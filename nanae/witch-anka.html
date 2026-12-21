@@ -105,6 +105,8 @@ main.noexpr{grid-template-columns:1fr}
 .compose .who{color:var(--amber);font-weight:600;font-size:13px}
 .compose textarea{min-height:92px;height:92px;resize:none;background:#0d131a;line-height:1.7}
 .compose .row{display:flex;gap:8px;align-items:center;margin-top:8px}
+.compose .todock{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--dim);cursor:pointer}
+.compose .todock input{width:auto;margin:0}
 /* 打字框 + 右栏（剧情 CG / 音频 / 素材库）：窄屏自动折成上下 */
 .compose .cawrap{display:flex;gap:10px;align-items:stretch}
 .compose .cawrap > .richin{flex:1 1 auto;min-width:0}
@@ -890,6 +892,9 @@ body.embed main{padding:10px;gap:10px}
         </div>
       </div>
       <div class="row">
+        <label class="todock" title="标上这一拍先别写细，写进存档但阅读页不显示这个标记">
+          <input type="checkbox" id="sayTodo">待补完
+        </label>
         <button class="primary" id="btnSay">确认并记录</button>
       </div>
     </div>
@@ -1242,6 +1247,11 @@ body.embed main{padding:10px;gap:10px}
       <div id="eRich" class="richin" contenteditable="true"
            data-placeholder="选中一段文字再点上面的按钮，可以只给那几个字换颜色/发光"></div>
     </div>
+  </div>
+  <div class="cgbar" style="margin-top:6px">
+    <label class="cgck" title="标上这一拍先别写细，写进存档但阅读页不显示这个标记">
+      <input type="checkbox" id="eTodo">待补完
+    </label>
   </div>
   <div class="dlg-ft">
     <span class="hint" style="margin-right:auto">改完点保存才会写进存档；取消不留痕迹。</span>
@@ -2171,6 +2181,7 @@ async function addSay(){
     rich: rich,
     text: text, at: Date.now()/1000
   };
+  if ($('sayTodo') && $('sayTodo').checked) e.todo = true;
   // 勾了「跟这一拍一起出」：把挂着的 CG / 音频一起记在这一拍上
   if (pendingCgs.length && withCg){
     e.cgs = pendingCgs.map(function(c){ return cgItem(c.src, c.cap); });
@@ -2180,6 +2191,7 @@ async function addSay(){
   }
   ch.entries.push(e);
   richEl.innerHTML = '';
+  if ($('sayTodo')) $('sayTodo').checked = false;
   if (e.cgs){ pendingCgs = []; renderCgBar(); }
   if (e.auds){ pendingAuds = []; renderAudBar(); }
   await persist();
@@ -3078,6 +3090,7 @@ function openEditor(e){
   const base = entryStyle(e);
   richEl.style.font = fontOf(base, base.size);
   richEl.innerHTML = d.rich || esc(d.text || '');
+  if ($('eTodo')) $('eTodo').checked = !!d.todo;
 
   fillEditorSwatches();
   $('dlgEdit').classList.remove('cgmode');
@@ -3332,6 +3345,8 @@ $('eSave').onclick = async function(){
   owner.style = Object.assign({}, d.style || {});
   owner.rich = rich;
   owner.text = text;
+  if ($('eTodo') && $('eTodo').checked) owner.todo = true;
+  else delete owner.todo;
   owner.cgs = (d.cgs || []).filter(function(c){ return c && c.src; })
                            .map(function(c){ return cgItem(c.src, c.cap); });
   owner.auds = (d.auds || []).filter(function(a){ return a && a.src; })
