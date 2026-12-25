@@ -356,11 +356,20 @@ dialog::backdrop{background:rgba(6,10,15,.72)}
 .audbtn.soon{opacity:.55;filter:grayscale(.5)}
 /* 写稿页输入框下面那一排：挂上的音频 */
 .audth{display:inline-flex;align-items:center;gap:6px;padding:3px 4px 3px 10px;border-radius:999px;
-       border:1px solid var(--line);background:#0b1017;font-size:12px;color:var(--amber)}
+       border:1px solid var(--line);background:#0b1017;font-size:12px;color:var(--amber);flex-wrap:wrap}
 .audth .dur{color:var(--dim)}
 .audth .tt{width:110px;font-size:11px;height:20px;border:0;background:transparent;color:#cfd8e3;padding:0 2px}
 .audth .x{position:static;width:18px;height:18px;line-height:17px;font-size:12px;padding:0;border:0;
           border-radius:50%;background:transparent;color:var(--red,#ff6b6b);cursor:pointer}
+.audopt{display:inline-flex;align-items:center;gap:2px;font-size:10px;color:var(--dim);white-space:nowrap;cursor:pointer}
+.audopt input{width:auto;margin:0;accent-color:var(--amber)}
+.audtag{font-size:10px;color:var(--amber);border:1px solid var(--amber2);border-radius:4px;padding:0 3px;line-height:1.4}
+.audstopmark{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border:1px dashed var(--line);
+             border-radius:999px;font-size:12px;color:var(--dim)}
+.cgbar .audstopck{color:var(--dim);white-space:nowrap}
+/* 读者页切章时询问是否开启自动播放音效 */
+#dlgAutoAudio{width:min(430px,92vw)}
+.autoaudio-note{margin:0;color:var(--dim);font-size:13px;line-height:1.8}
 /* ================= 素材库 ================= */
 .librow .cgempty{flex:1}
 #libMask{position:fixed;inset:0;margin:0;width:100vw;height:100vh;max-width:100vw;
@@ -894,6 +903,9 @@ body.browse #bScrollHint{bottom:calc(10vh + 16px)}
             <div class="cgthumbs" id="audThumbs"></div>
             <span class="cgempty" id="audEmpty">没挂音频</span>
             <button id="btnAudPick">插入音频</button>
+            <label class="cgck audstopck" title="读到这一拍时停止正在自动播放的音效（不用挂音频）；要勾「跟这一拍一起出」才会记到这一拍">
+              <input type="checkbox" id="audStop">关闭播放
+            </label>
           </div>
           <div class="cgbar librow">
             <span class="cglab">素材库</span>
@@ -1179,6 +1191,15 @@ body.browse #bScrollHint{bottom:calc(10vh + 16px)}
     <button id="dsClose2">取消</button>
   </div>
 </dialog>
+<!-- 读者端：切到有自动播放音频的章节时，询问本次停留是否开启 -->
+<dialog id="dlgAutoAudio" aria-labelledby="autoAudioTitle">
+  <div class="dlg-hd"><h3 id="autoAudioTitle">是否开启自动播放音效</h3></div>
+  <div class="dlg-bd"><p class="autoaudio-note">这一章含有自动播放的音效。开启后，读到对应拍会自动播放；选“否”时仍可手动点音频。</p></div>
+  <div class="dlg-ft">
+    <button type="button" id="autoAudNo">否</button>
+    <button type="button" class="primary" id="autoAudYes">是</button>
+  </div>
+</dialog>
 <!-- 读者端：点着重字弹出的选项窗 -->
 <dialog id="dlgOpts">
   <div class="dlg-bd" id="doBody"></div>
@@ -1235,6 +1256,9 @@ body.browse #bScrollHint{bottom:calc(10vh + 16px)}
         <div class="cgthumbs" id="eAud"></div>
         <button id="btnEAudPick">加音频</button>
         <button id="btnEAudLib">从库里挑</button>
+        <label class="cgck audstopck" title="读到这一拍时停止正在自动播放的音效（不用挂音频）">
+          <input type="checkbox" id="eAudStop">关闭播放
+        </label>
       </div>
     </div>
     <div class="sect">
@@ -1304,7 +1328,7 @@ let sel = {speaker: null, set: 0, expr: null, style: null,
 let q = {mode: 'options', text: '', options: [{expr: '1-9', text: ''}, {expr: '10', text: '大成功/大失败'}], faces: 10, bonus: 0};
 let activeVote = null;   // 当前安价条目（dialog 用）
 let viewer = {on:false, chId:null, idx:0, key:'', token:0, seen:{}, needsCatch:false,
-              catchn:0, idxEarly:0, urlEarly:0};
+              catchn:0, idxEarly:0, urlEarly:0, autoAudio:'idle'};
 /* 带 ?b=1 打开 = 给读者看的纯浏览页：不写 STATE，每 6 秒拉一次进度 */
 const IN_BROWSER = /[?&]b=1\b/.test(location.search);
 
@@ -2204,13 +2228,14 @@ async function addSay(){
     e.cgs = pendingCgs.map(function(c){ return cgItem(c.src, c.cap); });
   }
   if (pendingAuds.length && withCg){
-    e.auds = pendingAuds.map(function(a){ return audItem(a.src, a.title, a.dur); });
+    e.auds = pendingAuds.map(function(a){ return audItem(a.src, a.title, a.dur, a); });
   }
+  if (pendingAudStop && withCg) e.audStop = true;
   ch.entries.push(e);
   richEl.innerHTML = '';
   if ($('sayTodo')) $('sayTodo').checked = false;
   if (e.cgs){ pendingCgs = []; renderCgBar(); }
-  if (e.auds){ pendingAuds = []; renderAudBar(); }
+  if (e.auds || e.audStop){ pendingAuds = []; pendingAudStop = false; renderAudBar(); }
   await persist();
   renderTimeline();
 
@@ -3002,6 +3027,7 @@ function fillEditorSwatches(){
 
 /* 纯 CG 一拍：借用编辑弹窗，只留「剧情 CG」那一块和保存按钮（.cgmode 把别的都藏掉） */
 let cgEditing = null;     // { owner, draft, ch }
+function audEditDraft(){ return editing ? editing.draft : (cgEditing ? cgEditing.draft : null); }
 
 function openCgEditor(owner, d, ch){
   cgEditing = { owner: owner, draft: d, ch: ch };
@@ -3013,6 +3039,7 @@ function openCgEditor(owner, d, ch){
   $('eBnr').innerHTML = bnrThumbsHtml(isBn && d.bnr && d.bnr.src ? [d.bnr] : []);
   $('eCg').innerHTML = cgThumbsHtml(d.cgs);
   $('eAud').innerHTML = audThumbsHtml(d.auds);
+  if ($('eAudStop')) $('eAudStop').checked = !!d.audStop;
   $('dlgEdit').classList.add('cgmode');
   $('dlgEdit').classList.toggle('bnmode', isBn);
   $('dlgEdit').showModal();
@@ -3090,6 +3117,7 @@ function openEditor(e){
   const d = JSON.parse(JSON.stringify(e));     // 草稿：取消就丢掉
   if (!d.cgs) d.cgs = [];
   if (!d.auds) d.auds = [];
+  if ($('eAudStop')) $('eAudStop').checked = !!d.audStop;
   // 纯 CG / banner 一拍：只要图，说话人/表情/字体/正文都用不上
   if (d.t === 'cg' || d.t === 'banner'){
     editing = { owner: e, draft: d, ch: ch };
@@ -3378,7 +3406,8 @@ $('eSave').onclick = async function(){
   owner.cgs = (d.cgs || []).filter(function(c){ return c && c.src; })
                            .map(function(c){ return cgItem(c.src, c.cap); });
   owner.auds = (d.auds || []).filter(function(a){ return a && a.src; })
-                            .map(function(a){ return audItem(a.src, a.title, a.dur); });
+                            .map(function(a){ return audItem(a.src, a.title, a.dur, a); });
+  if (d.audStop) owner.audStop = true; else delete owner.audStop;
   owner.editedAt = Date.now() / 1000;
   ch.logged = 0;
 
@@ -3399,12 +3428,13 @@ async function saveCgEditor(){
   if (ch !== curChap() || !entryEditable(owner))
     return status('这一拍已经变过了，先看一眼再改');
   const auds = (d.auds || []).filter(function(a){ return a && a.src; })
-                             .map(function(a){ return audItem(a.src, a.title, a.dur); });
+                             .map(function(a){ return audItem(a.src, a.title, a.dur, a); });
   if (d.t === 'banner'){
     const b = d.bnr && d.bnr.src ? bnrItem(d.bnr.src, d.bnr.cap) : null;
     if (!b) return status('banner 一拍得留一张横图，整拍不要了就用「删掉这一段」');
     owner.bnr = b;
     owner.auds = auds;
+    if (d.audStop) owner.audStop = true; else delete owner.audStop;
     owner.editedAt = Date.now() / 1000;
     ch.logged = 0;
     const no0 = owner.no;
@@ -3420,6 +3450,7 @@ async function saveCgEditor(){
   if (!list.length && !auds.length) return status('这一拍至少要留一张图或一段音频，整拍不要了就用「删掉这一段」');
   owner.cgs = list;
   owner.auds = auds;
+  if (d.audStop) owner.audStop = true; else delete owner.audStop;
   owner.editedAt = Date.now() / 1000;
   ch.logged = 0;
   const no = owner.no;
@@ -3541,17 +3572,25 @@ $('eBnr') && $('eBnr').addEventListener('click', function(ev){
 });
 $('btnEAudLib') && ($('btnEAudLib').onclick = editorAudFromLib);
 $('eAud') && $('eAud').addEventListener('input', function(ev){
-  const i = ev.target.dataset && ev.target.dataset.tt;
-  if (i == null || !editing) return;
-  const list = editing.draft.auds || [];
-  if (list[+i]) list[+i].title = ev.target.value.slice(0, 24);
+  const dd = audEditDraft();
+  const ds = ev.target.dataset || {};
+  if (!dd) return;
+  const list = dd.auds || [];
+  if (ds.tt != null){ if (list[+ds.tt]) list[+ds.tt].title = ev.target.value.slice(0, 24); return; }
+  if (ds.ta != null){ if (list[+ds.ta]) list[+ds.ta].auto = !!ev.target.checked; return; }
+  if (ds.tl != null){ if (list[+ds.tl]) list[+ds.tl].loop = !!ev.target.checked; }
 });
 $('eAud') && $('eAud').addEventListener('click', function(ev){
   const x = ev.target.dataset && ev.target.dataset.ax;
-  if (x == null || !editing) return;
+  const dd = audEditDraft();
+  if (x == null || !dd) return;
   ev.stopPropagation();
-  (editing.draft.auds || []).splice(+x, 1);
-  $('eAud').innerHTML = audThumbsHtml(editing.draft.auds);
+  (dd.auds || []).splice(+x, 1);
+  $('eAud').innerHTML = audThumbsHtml(dd.auds);
+});
+if ($('eAudStop')) $('eAudStop').addEventListener('change', function(){
+  const dd = audEditDraft();
+  if (dd) dd.audStop = !!this.checked;
 });
 $('eCg') && $('eCg').addEventListener('input', function(ev){
   const i = ev.target.dataset && ev.target.dataset.cap;
@@ -3774,13 +3813,15 @@ async function addCgOnly(){
   const e = {
     t: 'cg', no: (ch.entries || []).length + 1, ch: ch.id,
     cgs: pendingCgs.map(function(c){ return cgItem(c.src, c.cap); }),
-    auds: pendingAuds.map(function(a){ return audItem(a.src, a.title, a.dur); }),
+    auds: pendingAuds.map(function(a){ return audItem(a.src, a.title, a.dur, a); }),
     at: Date.now() / 1000
   };
+  if (pendingAudStop) e.audStop = true;
   ch.entries.push(e);
   const n = pendingCgs.length, na = pendingAuds.length;
   pendingCgs = [];
   pendingAuds = [];
+  pendingAudStop = false;
   await persist();
   renderTimeline();
   renderCgBar();
@@ -3806,13 +3847,20 @@ $('cgThumbs') && $('cgThumbs').addEventListener('click', function(ev){
 /* ---------------- 拍中的音频 ----------------
    跟 CG 一样是作者本机的文件，传到服务器 data/anka_web/aud（文件名是内容 hash）。
    一拍可以挂几段，记在 entry.auds：
-     entry.auds = [{src:'<hash>.mp3', title:'', dur:秒}]
-   时间线上只显示一个「🎶 分钟:秒」的小按钮，点了才播，播完自动停。 */
+     entry.auds = [{src:'<hash>.mp3', title:'', dur:秒, auto?:true, loop?:true}]
+   entry.audStop=true 表示读到这一拍时停止自动播放的音效（不用挂音频）。
+   时间线上「🎶」按钮手动播；带 auto 的随拍自动播，带 loop 的播完淡出重播。 */
 const AUD_URL = 'anka-web/aud/';
 let pendingAuds = [];      // 输入框下面攒着、还没记录的那些音频
+let pendingAudStop = false; // 这一拍要「关闭播放」（不用挂音频）
 
 function audUrl(src){ return AUD_URL + encodeURIComponent(String(src || '')); }
-function audItem(src, title, dur){ return {src: src, title: title || '', dur: (+dur > 0 ? +dur : 0)}; }
+function audItem(src, title, dur, flags){
+  const a = {src: src, title: title || '', dur: (+dur > 0 ? +dur : 0)};
+  if (flags && flags.auto) a.auto = true;
+  if (flags && flags.loop) a.loop = true;
+  return a;
+}
 function audsOf(e){ return (e && e.auds) ? e.auds.filter(function(a){ return a && a.src; }) : []; }
 function mmss(sec){
   sec = Math.max(0, Math.round(+sec || 0));
@@ -3822,25 +3870,87 @@ function mmss(sec){
 /* 时间线 / 浏览页里显示一拍的音频按钮 */
 function audHtml(e){
   const list = audsOf(e);
-  if (!list.length) return '';
+  const stop = !!(e && e.audStop);
+  if (!list.length && !stop) return '';
   return '<div class="auds">' + list.map(function(a, i){
     return '<button class="audbtn" data-aud="' + esc(a.src) + '" data-ai="' + i + '"' +
       (a.title ? ' title="' + esc(a.title) + '"' : '') + '>' +
       '<span class="ai">🎶</span>' +
       (a.title ? '<span class="at">' + esc(a.title) + '</span>' : '') +
+      (a.auto ? '<span class="audtag">自动</span>' : '') +
+      (a.loop ? '<span class="audtag">循环</span>' : '') +
       '<span class="ad">' + mmss(a.dur) + '</span>' +
       '</button>';
-  }).join('') + '</div>';
+  }).join('') + (stop ? '<span class="audstopmark">⏹ 关闭播放</span>' : '') + '</div>';
 }
 
 /* 同一时刻只放一段：再点别的就把上一段掐掉 */
-let curAudio = null;             // { el, btn, src }
+let curAudio = null;             // { el, btn, src, auto, loop, timer, replaying }
 function stopAudio(){
   if (!curAudio) return;
   const a = curAudio;
   curAudio = null;
+  if (a.timer){ clearInterval(a.timer); a.timer = null; }
   try { a.el.pause(); } catch (e) { /* 已经没了 */ }
   if (a.btn && a.btn.isConnected) a.btn.classList.remove('on');
+}
+function audioFadeTick(a){
+  if (curAudio !== a) return;
+  const el = a.el, d = el.duration;
+  if (!isFinite(d) || d <= 0) return;
+  const t = el.currentTime || 0;
+  if (a.replaying){
+    if (t < 3) el.volume = Math.max(0, Math.min(1, t / 3));
+    else { el.volume = 1; a.replaying = false; }
+  } else if (a.loop){
+    const rem = d - t;
+    el.volume = rem < 3 ? Math.max(0, Math.min(1, rem / 3)) : 1;
+  }
+}
+function audBtnInfo(btn){
+  const box = btn && btn.closest('[data-no]');
+  const owner = box && box._e;
+  const list = owner ? audsOf(owner) : [];
+  const i = +(btn && btn.dataset.ai || 0);
+  return {box: box, owner: owner, item: list[i] || null, i: i};
+}
+function startAudio(src, btn, opts){
+  opts = opts || {};
+  stopAudio();
+  const el = new Audio(audUrl(src));
+  el.preload = 'auto';
+  const a = {el: el, btn: btn || null, src: src, auto: !!opts.auto, loop: !!opts.loop, timer: null, replaying: false};
+  curAudio = a;
+  if (btn) btn.classList.add('on');
+  el.addEventListener('ended', function(){
+    if (curAudio !== a) return;
+    if (a.loop){
+      try {
+        el.currentTime = 0;
+        el.volume = 0;
+        a.replaying = true;
+        const p = el.play();
+        if (p && p.catch) p.catch(function(){ if (curAudio === a) stopAudio(); });
+      } catch (err) { if (curAudio === a) stopAudio(); }
+    } else stopAudio();     // 播完自动停
+  });
+  el.addEventListener('error', function(){
+    if (curAudio === a) stopAudio();
+    status('这段音频没放出来（文件可能不在了）');
+  });
+  if (a.loop) a.timer = setInterval(function(){ audioFadeTick(a); }, 50);
+  const p = el.play();
+  if (p && p.catch) p.catch(function(){ if (curAudio === a) stopAudio(); });
+  // 服务器没量到时长时，浏览器自己量出来补上
+  el.addEventListener('loadedmetadata', function(){
+    if (btn && btn.isConnected && isFinite(el.duration) && el.duration > 0){
+      const dd = btn.querySelector('.ad');
+      if (dd) dd.textContent = mmss(el.duration);
+      const info = audBtnInfo(btn);
+      if (info.item && !info.item.dur) info.item.dur = Math.round(el.duration * 10) / 10;
+    }
+  });
+  return a;
 }
 function playAud(btn){
   const src = btn.dataset.aud || '';
@@ -3849,31 +3959,8 @@ function playAud(btn){
     stopAudio();               // 再点一次 = 停
     return;
   }
-  stopAudio();
-  const el = new Audio(audUrl(src));
-  el.preload = 'auto';
-  el.addEventListener('ended', function(){
-    if (curAudio && curAudio.el === el) stopAudio();     // 播完自动停
-  });
-  el.addEventListener('error', function(){
-    if (curAudio && curAudio.el === el) stopAudio();
-    status('这段音频没放出来（文件可能不在了）');
-  });
-  curAudio = { el: el, btn: btn, src: src };
-  btn.classList.add('on');
-  const p = el.play();
-  if (p && p.catch) p.catch(function(){ stopAudio(); });
-  // 服务器没量到时长时，浏览器自己量出来补上
-  el.addEventListener('loadedmetadata', function(){
-    if (btn.isConnected && isFinite(el.duration) && el.duration > 0){
-      const dd = btn.querySelector('.ad');
-      if (dd) dd.textContent = mmss(el.duration);
-      const d = btn.closest('[data-no]');
-      const owner = d && d._e;
-      const it = owner ? audsOf(owner)[+btn.dataset.ai || 0] : null;
-      if (it && !it.dur) it.dur = Math.round(el.duration * 10) / 10;
-    }
-  });
+  const info = audBtnInfo(btn);
+  startAudio(src, btn, {auto: false, loop: !!(info.item && info.item.loop)});
 }
 
 /* 点音频按钮：吃掉这次点击，别让它翻到下一拍 */
@@ -3885,12 +3972,85 @@ function audClick(ev){
   return true;
 }
 
+/* —— 自动播放：切章同意后随拍开始；下一段音频或「关闭播放」拍出现时停止 —— */
+function chapterHasAutoAudio(ch){
+  return !!(ch && (ch.entries || []).some(function(e){
+    return audsOf(e).some(function(a){ return !!a.auto; });
+  }));
+}
+function autoAudioFromVisible(){
+  const ch = curChap();
+  if (!viewer.on || !ch) return null;
+  const list = (ch.entries || []).slice(0, viewer.idx);
+  let hit = null;
+  for (let i = 0; i < list.length; i++){
+    const e = list[i];
+    if (e.audStop){ hit = null; continue; }
+    const as = audsOf(e);
+    if (!as.length) continue;
+    hit = null;
+    for (let j = 0; j < as.length; j++){
+      if (as[j].auto){ hit = {e: e, item: as[j], i: j}; break; }
+    }
+  }
+  return hit;
+}
+function autoAudioStartActive(){
+  const hit = autoAudioFromVisible();
+  if (!hit) return;
+  const box = $('bStage').querySelector('.entry[data-no="' + String(hit.e.no || 0) + '"]');
+  const btn = box ? box.querySelector('.audbtn[data-ai="' + hit.i + '"]') : null;
+  startAudio(hit.item.src, btn, {auto: true, loop: !!hit.item.loop});
+}
+function readerAudioOnBeat(e){
+  if (!viewer.on || !e) return;
+  if (e.audStop){ stopAudio(); return; }
+  const list = audsOf(e);
+  if (!list.length) return;
+  if (curAudio && curAudio.auto) stopAudio();     // 下一段音频出现：上一段自动播的停
+  if (viewer.autoAudio !== 'yes') return;
+  let ai = -1;
+  for (let i = 0; i < list.length; i++) if (list[i].auto){ ai = i; break; }
+  if (ai < 0) return;
+  const box = $('bStage').querySelector('.entry[data-no="' + String(e.no || 0) + '"]');
+  const btn = box ? box.querySelector('.audbtn[data-ai="' + ai + '"]') : null;
+  startAudio(list[ai].src, btn, {auto: true, loop: !!list[ai].loop});
+}
+function maybeAskAutoAudio(){
+  if (!viewer.on || viewer.autoAudio !== 'ask') return;
+  const ch = curChap();
+  if (!ch || !chapterHasAutoAudio(ch)){ viewer.autoAudio = 'none'; return; }
+  const dlg = $('dlgAutoAudio');
+  if (!dlg){ viewer.autoAudio = 'none'; return; }
+  viewer.autoAudio = 'pending';
+  if (!dlg.open) dlg.showModal();
+}
+$('autoAudYes') && ($('autoAudYes').onclick = function(){
+  viewer.autoAudio = 'yes';
+  $('dlgAutoAudio').close();
+  if (viewer.on) autoAudioStartActive();
+});
+$('autoAudNo') && ($('autoAudNo').onclick = function(){
+  viewer.autoAudio = 'no';
+  $('dlgAutoAudio').close();
+});
+$('dlgAutoAudio') && $('dlgAutoAudio').addEventListener('cancel', function(ev){
+  ev.preventDefault();
+  viewer.autoAudio = 'no';
+  this.close();
+});
+$('dlgAutoAudio') && $('dlgAutoAudio').addEventListener('close', function(){
+  if (viewer.autoAudio === 'pending') viewer.autoAudio = 'no';
+});
+
 function audThumbsHtml(list){
   return (list || []).map(function(a, i){
     return '<span class="audth" data-ai="' + i + '" title="' + esc(a.src) + '">' +
       '<span>🎶</span>' +
       '<input class="tt" data-tt="' + i + '" maxlength="24" placeholder="标题（可不填）" value="' + esc(a.title || '') + '">' +
       '<span class="dur">' + (a.dur ? mmss(a.dur) : '--:--') + '</span>' +
+      '<label class="audopt" title="这一拍出现时自动播放（同拍只自动播第一条勾选的）"><input type="checkbox" data-ta="' + i + '"' + (a.auto ? ' checked' : '') + '>自动播放</label>' +
+      '<label class="audopt" title="播完前 3 秒淡出，重播前 3 秒淡入"><input type="checkbox" data-tl="' + i + '"' + (a.loop ? ' checked' : '') + '>循环播放</label>' +
       '<button class="x" data-ax="' + i + '" title="去掉这段音频">✕</button>' +
       '</span>';
   }).join('');
@@ -3903,6 +4063,8 @@ function renderAudBar(){
   const live = !!(ch && !ch.closedAt);
   box.innerHTML = audThumbsHtml(pendingAuds);
   $('audEmpty').style.display = pendingAuds.length ? 'none' : '';
+  const stopBox = $('audStop');
+  if (stopBox) stopBox.checked = pendingAudStop;
   const btn = $('btnAudPick');
   if (btn){
     btn.disabled = !live;
@@ -3967,9 +4129,10 @@ function pickAud(){
 
 $('btnAudPick') && ($('btnAudPick').onclick = pickAud);
 $('audThumbs') && $('audThumbs').addEventListener('input', function(ev){
-  const i = ev.target.dataset && ev.target.dataset.tt;
-  if (i == null) return;
-  if (pendingAuds[+i]) pendingAuds[+i].title = ev.target.value.slice(0, 24);
+  const d = ev.target.dataset || {};
+  if (d.tt != null){ if (pendingAuds[+d.tt]) pendingAuds[+d.tt].title = ev.target.value.slice(0, 24); return; }
+  if (d.ta != null){ if (pendingAuds[+d.ta]) pendingAuds[+d.ta].auto = !!ev.target.checked; return; }
+  if (d.tl != null){ if (pendingAuds[+d.tl]) pendingAuds[+d.tl].loop = !!ev.target.checked; }
 });
 $('audThumbs') && $('audThumbs').addEventListener('click', function(ev){
   const x = ev.target.dataset && ev.target.dataset.ax;
@@ -3978,6 +4141,7 @@ $('audThumbs') && $('audThumbs').addEventListener('click', function(ev){
   pendingAuds.splice(+x, 1);
   renderAudBar();
 });
+if ($('audStop')) $('audStop').addEventListener('change', function(){ pendingAudStop = !!this.checked; });
 
 /* ---------------- 横板 banner（单独占一拍） ----------------
    作者传上来的横板卡（「审判结束」这种），记在 data/anka_web/bnr（文件名是内容 hash）。
@@ -6631,6 +6795,7 @@ function showNext(){
   viewer.seen[chKey(ch)] = viewer.idx;
   saveSeen();
   stageQuietAt = Date.now();
+  readerAudioOnBeat(last);
   if (last && last.t === 'roll') playRollInline();
   refreshCmtBadges();
   duelRefreshCtx();
@@ -6674,6 +6839,8 @@ function renderViewer(){
   if (viewer.chId !== key){
     /* 打开页面的首次铺章：续读，铺到"上次看到哪"；读者在下拉框主动切章：直接回初始状态
        （从第一拍重铺，本机进度记录只留给刷新/重开用，2026-12-18 用户要求） */
+    stopAudio();
+    viewer.autoAudio = 'ask';
     viewer.chId = key;
     $('bStage').innerHTML = '';
     const seen = viewer.seen[key];
@@ -6690,6 +6857,7 @@ function renderViewer(){
       viewer.idx = 0;
       showNext();               // 一次拍一拍：先出第一拍（只出一拍）
       viewer.clickAt = Date.now();
+      maybeAskAutoAudio();
       return;
     }
   } else {
@@ -6708,6 +6876,7 @@ function renderViewer(){
   duelRefreshCtx();
   renderViewerHint();
   refreshCmtBadges();
+  maybeAskAutoAudio();
 }
 
 function inBrowser(){ return IN_BROWSER; }
